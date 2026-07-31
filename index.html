@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Device Issue Report</title>
+  <style>
+    /* ── Tokens ── */
+    :root {
+      --bg:        #0d1117;
+      --surface:   #161b22;
+      --border:    #30363d;
+      --accent:    #58a6ff;
+      --accent2:   #f78166;
+      --text:      #e6edf3;
+      --muted:     #8b949e;
+      --success:   #3fb950;
+      --warn:      #d29922;
+      --font-ui:   'Inter', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+      --radius:    6px;
+      --transition: 180ms ease;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+      padding: 32px 16px 64px;
+    }
+
+    /* ── Layout ── */
+    .shell {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 32px;
+    }
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(88,166,255,.12);
+      border: 1px solid rgba(88,166,255,.3);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+    .header-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; } 50% { opacity: .3; }
+    }
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -.02em;
+    }
+    h1 span { color: var(--accent); }
+
+    /* ── Section labels ── */
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    /* ── Device selector panel ── */
+    .device-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 24px;
+    }
+
+    .device-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .device-card {
+      position: relative;
+      cursor: pointer;
+    }
+    .device-card input[type="checkbox"] {
+      position: absolute;
+      opacity: 0;
+      width: 0; height: 0;
+    }
+    .device-label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+      cursor: pointer;
+    }
+    .device-card input:checked + .device-label {
+      border-color: var(--accent);
+      background: rgba(88,166,255,.07);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .device-label:hover {
+      border-color: var(--muted);
+    }
+    .device-icon {
+      width: 48px; height: 48px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: rgba(255,255,255,.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+    .device-icon img {
+      width: 100%; height: 100%;
+      object-fit: contain;
+    }
+    .device-name {
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: .03em;
+    }
+    .check-mark {
+      position: absolute;
+      top: 8px; right: 8px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    .check-mark svg { width: 10px; height: 10px; fill: #fff; }
+    .device-card input:checked ~ .check-mark { display: flex; }
+
+    /* image upload styles removed — diagrams are static images */
+
+    /* ── Results area ── */
+    .results {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      animation: slideIn .2s ease;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0,0,0,.2);
+    }
+    .result-pill {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+    .pill-issue  { background: rgba(247,129,102,.15); color: var(--accent2); border: 1px solid rgba(247,129,102,.3); }
+    .pill-combo  { background: rgba(88,166,255,.12);  color: var(--accent);  border: 1px solid rgba(88,166,255,.25); }
+    .result-title {
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .result-body {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0;
+    }
+
+    .result-text {
+      padding: 16px;
+    }
+    .result-text textarea {
+      width: 100%;
+      min-height: 100px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.6;
+      padding: 10px 12px;
+      resize: vertical;
+      transition: border-color var(--transition);
+    }
+    .result-text textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .result-text textarea::placeholder { color: var(--muted); font-style: italic; }
+
+    .result-text-static {
+      width: 100%;
+      min-height: 100px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.6;
+      padding: 10px 12px;
+      white-space: pre-wrap;
+    }
+    .result-text-static ul,
+    .result-text-static ol {
+      margin: 0.2em 0 0.2em 0;
+      padding-left: 1.2em;
+      list-style-position: inside;
+    }
+    .result-text-static li { margin: 0.15em 0; }
+
+    /* combo upload styles removed — combo diagrams are static images */
+
+    /* ── Diagram zone ── */
+    .diagram-zone {
+      width: 120px;
+      min-height: 90px;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      background: var(--bg);
+    }
+    .diagram-zone img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+
+    /* ── Empty state ── */
+    .empty-state {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--muted);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+    .empty-state svg { opacity: .3; margin-bottom: 12px; }
+    .empty-state p { font-size: 13px; }
+
+    /* ── Footer ── */
+    footer {
+      margin-top: 48px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      color: var(--muted);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+  </style>
+  <style>
+    /* Light theme overrides using CSS variables */
+    :root.light {
+      --bg:        #ffffff;
+      --surface:   #f6f8fa;
+      --border:    #e1e4e8;
+      --accent:    #0366d6;
+      --accent2:   #bd5617;
+      --text:      #0b1220;
+      --muted:     #495057;
+      --success:   #0a8a2a;
+      --warn:      #a06a00;
+      --font-ui:   'Inter', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+    }
+    /* Theme toggle button */
+    .theme-toggle { margin-left: auto; display:inline-flex; align-items:center; gap:8px; }
+    .theme-toggle button { background:transparent; border:1px solid var(--border); color:var(--text); padding:6px 10px; border-radius:6px; cursor:pointer; }
+  </style>
+
+</head>
+<body>
+<div class="shell">
+
+  <!-- Header -->
+  <header>
+    <div>
+      <div class="header-badge">Diagnostic Tool</div>
+    </div>
+    <h1>Device <span>Issue Report</span></h1>
+  </header>
+
+  <!-- Device Selector -->
+  <div class="device-panel">
+    <p class="section-label">Select Affected Devices</p>
+    <div class="device-grid">
+
+      <!-- ACCS -->
+      <div class="device-card">
+        <input type="checkbox" id="chk-accs" value="ACCS" onchange="updateResults()" />
+        <label class="device-label" for="chk-accs">
+          <div class="device-icon" id="icon-accs">
+            <img id="img-accs" src="images/accs.jpg" alt="ACCS" />
+          </div>
+          <span class="device-name">ACCS</span>
+        </label>
+        <div class="check-mark">
+          <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+
+      <!-- WVSM -->
+      <div class="device-card">
+        <input type="checkbox" id="chk-wvsm" value="WVSM" onchange="updateResults()" />
+        <label class="device-label" for="chk-wvsm">
+          <div class="device-icon" id="icon-wvsm">
+            <img id="img-wvsm" src="images/wvsm.jpg" alt="WVSM" />
+          </div>
+          <span class="device-name">WVSM</span>
+        </label>
+        <div class="check-mark">
+          <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+
+      <!-- BATDOK -->
+      <div class="device-card">
+        <input type="checkbox" id="chk-batdok" value="BATDOK" onchange="updateResults()" />
+        <label class="device-label" for="chk-batdok">
+          <div class="device-icon" id="icon-batdok">
+            <img id="img-batdok" src="images/batdok.jpg" alt="BATDOK" />
+          </div>
+          <span class="device-name">BATDOK</span>
+        </label>
+        <div class="check-mark">
+          <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results-area" class="results">
+    <div class="empty-state">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <p>Select one or more devices above to view issue details.</p>
+    </div>
+  </div>
+
+  <footer>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    Device Issue Report Tool &mdash; For ARLIS Project, Team IL (2026)
+  </footer>
+
+</div>
+
+<script>
+const SCENARIOS = {
+
+  // ── Individual device cards ────────────────────────────────────────────
+
+  ACCS: {
+    title: 'ACCS Issues',
+    pill: 'pill-issue',
+    pillLabel: 'Issue',
+    placeholder: 'Describe ACCS-specific issues here…',
+    text: '<li>Manipulation of patient monitoring data</li><li>Unauthorized modification of treatment algorithms</li><li>Compromise of software/firmware updates</li><li>Denial-of-Service attack</li><li>Wireless communication interception or spoofing</li>',
+    diagram: 'images/basic_image.png',
+    comboKey: null,
+  },
+
+  WVSM: {
+    title: 'WVSM Issues',
+    pill: 'pill-issue',
+    pillLabel: 'Issue',
+    placeholder: 'Describe WVSM-specific issues here…',
+    text: '<ul><li>Wireless eavesdropping of transmitted vitals giving adversary information about the patient or the effectiveness of their attack</li><li>RF jamming causing data loss</li><li>False vital signs injections through compromised communication channels</li><li>Credential/EHR-plugin risks in ADMS software giving adversary access to other systems</li><li>Malicious USB implant into charging dock</li><li>RFID/NFC badge embedded into combat area used to authenticate device pairing</li><li>Bluetooth replay attacks to establish a rogue session and fabricate data</li><li>Sensor spoofing with RF transitter on/near patient to mimic SPO2/ECG sensor signals</li>',
+    diagram: 'images/basic_image.png',
+    comboKey: null,
+},
+
+  BATDOK: {
+    title: 'BATDOK Issues',
+    pill: 'pill-issue',
+    pillLabel: 'Issue',
+    placeholder: 'Describe BATDOK-specific issues here…',
+    text: '<li>Mobile platform attack surface</li><li>Data integrity chain (record syncing through Joint Operational Medicine Information Systems)</li><li>Man-In-The-Middle attacks at evacuation handoff</li><li>Availability failures in RF environments</li>',
+    diagram: 'images/basic_image.png',
+    comboKey: null,
+  },
+
+  // ── Combination cards ──────────────────────────────────────────────────
+
+  WVSM_ACCS: {
+    title: 'WVSM + ACCS — Combined Issues',
+    pill: 'pill-combo',
+    pillLabel: 'Combination',
+    placeholder: 'Describe combined WVSM + ACCS issues here…',
+    text: '<li>Poison the source: compromise WVSM --> fake vitals flow to ACCS and remote doctor</li>',
+    comboKey: 'WVSM_ACCS',
+  },
+
+  WVSM_BATDOK: {
+    title: 'WVSM + BATDOK — Combined Issues',
+    pill: 'pill-combo',
+    pillLabel: 'Combination',
+    placeholder: 'Describe combined WVSM + BATDOK issues here…',
+    text: '<li>Poison the source: compromise WVSM --> fake vitals flow to BATDOK and remote doctor</li>',
+    comboKey: 'WVSM_BATDOK',
+  },
+
+  WVSM_ACCS_BATDOK: {
+    title: 'WVSM + ACCS + BATDOK — Combined Issues',
+    pill: 'pill-combo',
+    pillLabel: 'Combination',
+    placeholder: 'Describe combined WVSM + ACCS + BATDOK issues here…',
+    text: '<li>Poison the source: compromise WVSM --> fake vitals flow to BATDOK, ACCS, and remote doctor </li>',
+    comboKey: 'WVSM_ACCS_BATDOK',
+  },
+
+};
+
+// static combo images for the three combination scenarios (WVSM+ACCS, WVSM+BATDOK, WVSM+ACCS+BATDOK)
+const COMBO_IMAGES = {
+  WVSM_ACCS: 'images/wvsm+batdok.png',
+  WVSM_BATDOK: 'images/wvsm+batdok.png',
+  WVSM_ACCS_BATDOK: 'images/wvsm+accs+batdok.png'
+};
+
+// ── Determine which scenario cards to show based on checked boxes ──────────
+function getActiveScenarios(accs, wvsm, batdok) {
+  const cards = [];
+
+  if (wvsm && accs && batdok) cards.push('WVSM_ACCS_BATDOK');
+  else if (wvsm && accs)      cards.push('WVSM_ACCS');
+  else if (wvsm && batdok)    cards.push('WVSM_BATDOK');
+
+  if (accs)   cards.push('ACCS');
+  if (wvsm)   cards.push('WVSM');
+  if (batdok) cards.push('BATDOK');
+
+  return cards;
+}
+
+// ── Render ─────────────────────────────────────────────────────────────────
+function updateResults() {
+  const accs   = document.getElementById('chk-accs').checked;
+  const wvsm   = document.getElementById('chk-wvsm').checked;
+  const batdok = document.getElementById('chk-batdok').checked;
+
+  const container = document.getElementById('results-area');
+  const scenarios = getActiveScenarios(accs, wvsm, batdok);
+
+  if (scenarios.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <p>Select one or more devices above to view issue details.</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = scenarios.map(key => buildCard(key)).join('');
+}
+
+function buildCard(key, savedText) {
+  const s = SCENARIOS[key];
+  const valRaw = s.text && s.text.trim() !== '' ? s.text : 'INSERT INFORMATION HERE';
+  const val = renderDescription(valRaw);
+  const comboUpload = '';
+  // show a static image for the diagram area (combo image takes precedence)
+  const staticSrc = SCENARIOS[key].diagram || COMBO_IMAGES[key] || '';
+  const diagramHTML = `
+    <div class="combo-image-zone">
+      <div class="diagram-zone" data-diagram-for="${key}">
+        <img class="diagram-img" alt="Diagram for ${key}" src="${staticSrc}" style="${staticSrc? 'display:block' : 'display:none'}" />
+      </div>
+      <div class="combo-label">Connections Diagram</div>
+    </div>`;
+
+  return `
+  <div class="result-card" data-scenario-key="${key}">
+    <div class="result-header">
+      <span class="result-pill ${s.pill}">${s.pillLabel}</span>
+      <span class="result-title">${s.title}</span>
+    </div>
+    <div class="result-body">
+      <div class="result-text">
+        <div class="result-text-static" title="Description">${val}</div>
+      </div>
+      ${diagramHTML}
+    </div>
+  </div>`;
+}
+
+
+function renderDescription(text) {
+  // If text already contains a full <ul> or <ol>, return as-is
+  if (/\<\s*(ul|ol)\b/i.test(text)) return text;
+  // If text contains <li> but no wrapper, wrap in <ul>
+  if (/\<\s*li\b/i.test(text)) return '<ul>' + text + '</ul>';
+  // Convert markdown-style lines starting with '- ' or '* ' into a list
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l !== '');
+  const bulletLines = lines.filter(l => /^[-*]\s+/.test(l));
+  if (bulletLines.length === 0) return escapeHtml(text);
+  const items = lines.map(l => l.replace(/^[-*]\s+/, '')).map(li => '<li>' + escapeHtml(li) + '</li>').join('');
+  return '<ul>' + items + '</ul>';
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// ---- Image modal viewer (click image to open, supports zoom & pan) ----
+// Add modal HTML to the document
+const modalHtml = `
+  <div id="img-modal" class="img-modal" aria-hidden="true">
+    <div class="img-modal-backdrop" data-close></div>
+    <div class="img-modal-body">
+      <button class="img-modal-close" data-close aria-label="Close">✕</button>
+      <div class="img-modal-viewport">
+        <img id="img-modal-img" src="" alt="Diagram" />
+      </div>
+      <div class="img-modal-controls">
+        <label class="zoom-label">Zoom</label>
+        <button id="img-zoom-decr" class="img-zoom-step">−</button>
+        <input id="img-zoom-slider" type="range" min="25" max="600" step="10" value="100" />
+        <button id="img-zoom-incr" class="img-zoom-step">+</button>
+        <div id="img-zoom-pct" class="img-zoom-pct">100%</div>
+        <button id="img-zoom-reset" class="img-zoom-reset">Reset</button>
+      </div>
+    </div>
+  </div>`;
+document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+// Modal styles
+const style = document.createElement('style');
+style.textContent = `
+.img-modal { position: fixed; inset: 0; display: none; z-index: 9999; }
+.img-modal[aria-hidden="false"] { display: block; }
+.img-modal-backdrop { position: absolute; inset:0; background: rgba(0,0,0,0.6); }
+.img-modal-body { position: absolute; left:50%; top:50%; transform: translate(-50%,-50%); max-width: 90vw; max-height: 90vh; width: auto; background: transparent; display:flex; align-items:center; justify-content:center; }
+.img-modal-viewport { width: calc(90vw - 40px); height: calc(90vh - 40px); overflow: hidden; border-radius:8px; background: #0b0d0f; display:flex; align-items:center; justify-content:center; }
+.img-modal-viewport img { max-width: none; will-change: transform; cursor: grab; }
+.img-modal-close { position: absolute; right: -8px; top: -8px; background: #111; color: #fff; border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; width:32px; height:32px; cursor:pointer; }
+.img-modal-controls { position: absolute; right: 12px; bottom: 12px; display:flex; gap:8px; align-items:center; background: rgba(0,0,0,0.4); padding:8px; border-radius:8px; }
+.img-modal-controls .zoom-label { color: #ddd; font-size: 12px; margin-right:6px; }
+.img-modal-controls input[type="range"] { width:160px; }
+.img-zoom-reset { background:#111; color:#fff; border:1px solid rgba(255,255,255,0.06); padding:6px 8px; border-radius:6px; cursor:pointer; }
+ .img-zoom-step { background:#222; color:#fff; border:1px solid rgba(255,255,255,0.06); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:16px; line-height:12px; }
+ .img-zoom-pct { color:#fff; font-size:12px; min-width:48px; text-align:center; }
+`;
+document.head.appendChild(style);
+
+// Modal behavior: open on image click
+const modal = document.getElementById('img-modal');
+const modalImg = document.getElementById('img-modal-img');
+let scale = 1;
+let originX = 0, originY = 0;
+let posX = 0, posY = 0;
+let isPanning = false;
+let startX=0, startY=0;
+
+function openImageModal(src, alt) {
+  modal.setAttribute('aria-hidden', 'false');
+  modalImg.src = src;
+  modalImg.alt = alt || 'Diagram';
+  scale = 1; posX = 0; posY = 0; updateTransform();
+  // set slider to 100%
+  const slider = document.getElementById('img-zoom-slider');
+  if (slider) slider.value = String(Math.round(scale * 100));
+  updateZoomUI();
+}
+
+function closeImageModal() {
+  modal.setAttribute('aria-hidden', 'true');
+  modalImg.src = '';
+}
+
+function updateTransform(){
+  modalImg.style.transform = `translate(${posX}px, ${posY}px) scale(${scale})`;
+}
+
+function updateZoomUI(){
+  const slider = document.getElementById('img-zoom-slider');
+  const pct = document.getElementById('img-zoom-pct');
+  if (slider) slider.value = String(Math.round(scale * 100));
+  if (pct) pct.textContent = Math.round(scale * 100) + '%';
+}
+
+// Delegate clicks from any diagram image
+document.addEventListener('click', (ev) => {
+  const el = ev.target;
+  if (el.classList && el.classList.contains('diagram-img')) {
+    const src = el.getAttribute('src') || '';
+    openImageModal(src, el.getAttribute('alt'));
+  }
+  if (ev.target && ev.target.dataset && ev.target.dataset.close !== undefined) {
+    closeImageModal();
+  }
+});
+
+// Wheel to zoom
+document.getElementById('img-modal').addEventListener('wheel', (ev) => {
+  if (ev.target && (ev.target === modal || modal.contains(ev.target))) {
+    ev.preventDefault();
+    const delta = -ev.deltaY;
+    const factor = delta > 0 ? 1.12 : 0.9;
+    // zoom relative to cursor
+    const rect = modalImg.getBoundingClientRect();
+    const cx = ev.clientX - rect.left;
+    const cy = ev.clientY - rect.top;
+    const prevScale = scale;
+    scale = Math.max(0.25, Math.min(6, scale * factor));
+    // adjust pos so zoom focuses on cursor
+    posX -= (cx - posX) * (scale/prevScale - 1);
+    posY -= (cy - posY) * (scale/prevScale - 1);
+    updateTransform();
+    updateZoomUI();
+  }
+}, { passive: false });
+
+// Slider control
+const zoomSliderHandle = () => {
+  const slider = document.getElementById('img-zoom-slider');
+  if (!slider) return;
+  slider.addEventListener('input', (e) => {
+    const pct = Number(e.target.value);
+    const prev = scale;
+    scale = Math.max(0.25, Math.min(6, pct / 100));
+    updateTransform();
+    updateZoomUI();
+  });
+  const resetBtn = document.getElementById('img-zoom-reset');
+  if (resetBtn) resetBtn.addEventListener('click', () => {
+    scale = 1; posX = 0; posY = 0; updateTransform();
+    slider.value = '100';
+    updateZoomUI();
+  });
+};
+zoomSliderHandle();
+
+// +/- buttons
+const zoomStepButtons = () => {
+  const incr = document.getElementById('img-zoom-incr');
+  const decr = document.getElementById('img-zoom-decr');
+  const slider = document.getElementById('img-zoom-slider');
+  if (!slider) return;
+  const step = Number(slider.step) || 10;
+  if (incr) incr.addEventListener('click', ()=>{
+    let v = Math.min(Number(slider.max), Number(slider.value) + step);
+    slider.value = String(v);
+    slider.dispatchEvent(new Event('input'));
+  });
+  if (decr) decr.addEventListener('click', ()=>{
+    let v = Math.max(Number(slider.min), Number(slider.value) - step);
+    slider.value = String(v);
+    slider.dispatchEvent(new Event('input'));
+  });
+};
+zoomStepButtons();
+
+// Pan support (mouse)
+modalImg.addEventListener('mousedown', (ev) => {
+  isPanning = true; startX = ev.clientX - posX; startY = ev.clientY - posY; modalImg.style.cursor = 'grabbing'; ev.preventDefault();
+});
+window.addEventListener('mousemove', (ev) => { if (!isPanning) return; posX = ev.clientX - startX; posY = ev.clientY - startY; updateTransform(); });
+window.addEventListener('mouseup', () => { if (isPanning) { isPanning = false; modalImg.style.cursor = 'grab'; } });
+
+// Touch pan/zoom simple support
+let touchStartDist = 0, touchStartScale = 1, lastTouchCenter = null;
+modalImg.addEventListener('touchstart', (ev) => {
+  if (ev.touches.length === 1) { isPanning = true; startX = ev.touches[0].clientX - posX; startY = ev.touches[0].clientY - posY; }
+  if (ev.touches.length === 2) {
+    isPanning = false; touchStartDist = Math.hypot(ev.touches[0].clientX-ev.touches[1].clientX, ev.touches[0].clientY-ev.touches[1].clientY); touchStartScale = scale;
+    lastTouchCenter = { x: (ev.touches[0].clientX+ev.touches[1].clientX)/2, y: (ev.touches[0].clientY+ev.touches[1].clientY)/2 };
+  }
+});
+modalImg.addEventListener('touchmove', (ev)=>{
+  ev.preventDefault();
+  if (ev.touches.length === 1 && isPanning) { posX = ev.touches[0].clientX - startX; posY = ev.touches[0].clientY - startY; updateTransform(); }
+  if (ev.touches.length === 2) {
+    const d = Math.hypot(ev.touches[0].clientX-ev.touches[1].clientX, ev.touches[0].clientY-ev.touches[1].clientY);
+    const factor = d / touchStartDist; scale = Math.max(0.25, Math.min(6, touchStartScale * factor));
+    // adjust pos to keep center
+    const center = { x: (ev.touches[0].clientX+ev.touches[1].clientX)/2, y: (ev.touches[0].clientY+ev.touches[1].clientY)/2 };
+    if (lastTouchCenter) { posX -= (center.x - lastTouchCenter.x) * (scale/ touchStartScale - 1); posY -= (center.y - lastTouchCenter.y) * (scale/ touchStartScale - 1); }
+    updateTransform();
+  }
+}, { passive:false });
+modalImg.addEventListener('touchend', ()=>{ isPanning = false; lastTouchCenter = null; });
+
+// Close on ESC
+window.addEventListener('keydown', (ev)=>{ if (ev.key === 'Escape') closeImageModal(); });
+
+// Theme toggle (light/dark) persisted to localStorage
+function applyTheme(theme){
+  if (theme === 'light') document.documentElement.classList.add('light'); else document.documentElement.classList.remove('light');
+  const btn = document.getElementById('theme-toggle-btn');
+  if (btn) { btn.textContent = theme === 'light' ? 'Light Mode' : 'Dark Mode'; btn.setAttribute('aria-pressed', theme==='light'); }
+}
+function initTheme(){
+  const saved = localStorage.getItem('site-theme');
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = saved || (prefersDark ? 'dark' : 'light');
+  applyTheme(theme);
+  const btn = document.getElementById('theme-toggle-btn');
+  if (btn) btn.addEventListener('click', ()=>{
+    const cur = document.documentElement.classList.contains('light') ? 'light' : 'dark';
+    const next = cur === 'light' ? 'dark' : 'light';
+    localStorage.setItem('site-theme', next);
+    applyTheme(next);
+  });
+}
+initTheme();
+
+// Move theme toggle to footer area: create footer with toggle
+const footerHtml = `
+  <footer style="max-width:900px;margin:36px auto 0;display:flex;justify-content:flex-end;">
+    <div class="theme-toggle">
+      <button id="theme-toggle-btn" aria-pressed="false">Light Mode</button>
+    </div>
+  </footer>`;
+document.body.insertAdjacentHTML('beforeend', footerHtml);
+// Re-bind button (initTheme already wired header btn if present)
+const footerBtn = document.getElementById('theme-toggle-btn');
+if (footerBtn) footerBtn.addEventListener('click', ()=>{ const cur = document.documentElement.classList.contains('light') ? 'light' : 'dark'; const next = cur === 'light' ? 'dark' : 'light'; localStorage.setItem('site-theme', next); applyTheme(next); });
+
+</script>
+</body>
+</html>

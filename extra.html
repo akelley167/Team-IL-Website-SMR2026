@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Device Security Suite</title>
+  <style>
+    /* ═══════════════════════════════
+       TOKENS
+    ═══════════════════════════════ */
+    :root {
+      --bg:          #0d1117;
+      --surface:     #161b22;
+      --surface2:    #1c2128;
+      --border:      #30363d;
+      --border2:     #21262d;
+      --accent:      #58a6ff;
+      --accent-dim:  rgba(88,166,255,.12);
+      --accent2:     #f78166;
+      --accent3:     #3fb950;
+      --accent4:     #d29922;
+      --accent5:     #bc8cff;
+      --text:        #e6edf3;
+      --muted:       #8b949e;
+      --font-ui:     'Inter', system-ui, sans-serif;
+      --font-mono:   'JetBrains Mono', 'Fira Code', monospace;
+      --radius:      6px;
+      --radius-lg:   10px;
+      --t:           180ms ease;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ═══════════════════════════════
+       NAV / TAB BAR
+    ═══════════════════════════════ */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(13,17,23,.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0;
+      padding: 0 24px;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 20px 14px 0;
+      border-right: 1px solid var(--border);
+      margin-right: 20px;
+      white-space: nowrap;
+    }
+    .brand-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+    .brand-name {
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: .04em;
+      color: var(--text);
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 16px 16px;
+      border-bottom: 2px solid transparent;
+      transition: color var(--t), border-color var(--t);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+    .tab-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+    /* ═══════════════════════════════
+       PAGES
+    ═══════════════════════════════ */
+    .page { display: none; padding: 32px 24px 64px; max-width: 980px; margin: 0 auto; }
+    .page.active { display: block; }
+
+    /* ═══════════════════════════════
+       PAGE 1 — ISSUE REPORT
+    ═══════════════════════════════ */
+    .p1-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 32px;
+    }
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(88,166,255,.3);
+      color: var(--accent);
+      font-size: 11px; font-weight: 600;
+      letter-spacing: .08em; text-transform: uppercase;
+      padding: 4px 10px; border-radius: 20px;
+    }
+    .header-badge::before {
+      content:''; width:6px; height:6px;
+      border-radius:50%; background:var(--accent);
+      animation:pulse 2s infinite;
+    }
+    h1 { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+    h1 span { color: var(--accent); }
+
+    .section-label {
+      font-size: 11px; font-weight: 600;
+      letter-spacing: .1em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 12px;
+    }
+    .device-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px; margin-bottom: 24px;
+    }
+    .device-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px,1fr));
+      gap: 12px; margin-top: 4px;
+    }
+    .device-card { position: relative; cursor: pointer; }
+    .device-card input[type="checkbox"] { position:absolute; opacity:0; width:0; height:0; }
+    .device-label {
+      display: flex; flex-direction: column;
+      align-items: center; gap: 10px;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg);
+      transition: border-color var(--t), background var(--t), box-shadow var(--t);
+      cursor: pointer;
+    }
+    .device-card input:checked + .device-label {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .device-label:hover { border-color: var(--muted); }
+    .device-icon {
+      width: 48px; height: 48px; border-radius: 8px;
+      overflow: hidden; background: rgba(255,255,255,.05);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    .device-icon img { width:100%; height:100%; object-fit:contain; }
+    .device-name { font-weight:600; font-size:13px; letter-spacing:.03em; }
+    .check-mark {
+      position:absolute; top:8px; right:8px;
+      width:18px; height:18px; border-radius:50%;
+      background:var(--accent); display:none;
+      align-items:center; justify-content:center;
+    }
+    .check-mark svg { width:10px; height:10px; fill:#fff; }
+    .device-card input:checked ~ .check-mark { display:flex; }
+    .upload-row { margin-top:10px; display:flex; flex-direction:column; align-items:center; gap:6px; }
+    .upload-btn {
+      font-size:11px; color:var(--muted); background:none;
+      border:1px dashed var(--border); border-radius:var(--radius);
+      padding:4px 10px; cursor:pointer;
+      transition:border-color var(--t), color var(--t);
+      width:100%; text-align:center;
+    }
+    .upload-btn:hover { border-color:var(--accent); color:var(--accent); }
+    input[type="file"].hidden { display:none; }
+
+    .results { display:flex; flex-direction:column; gap:16px; }
+    .result-card {
+      background:var(--surface); border:1px solid var(--border);
+      border-radius:var(--radius); overflow:hidden;
+      animation:slideIn .2s ease;
+    }
+    @keyframes slideIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+    .result-header {
+      display:flex; align-items:center; gap:10px;
+      padding:12px 16px; border-bottom:1px solid var(--border);
+      background:rgba(0,0,0,.2);
+    }
+    .result-pill {
+      font-size:10px; font-weight:700; letter-spacing:.08em;
+      text-transform:uppercase; padding:2px 8px; border-radius:20px;
+    }
+    .pill-issue { background:rgba(247,129,102,.15); color:var(--accent2); border:1px solid rgba(247,129,102,.3); }
+    .pill-combo { background:var(--accent-dim); color:var(--accent); border:1px solid rgba(88,166,255,.25); }
+    .result-title { font-weight:600; font-size:13px; }
+    .result-body { display:grid; grid-template-columns:1fr auto; gap:0; }
+    .result-text { padding:16px; }
+    .result-text textarea {
+      width:100%; min-height:100px;
+      background:var(--bg); border:1px solid var(--border);
+      border-radius:var(--radius); color:var(--text);
+      font-family:var(--font-ui); font-size:13px;
+      line-height:1.6; padding:10px 12px; resize:vertical;
+      transition:border-color var(--t);
+    }
+    .result-text textarea:focus { outline:none; border-color:var(--accent); }
+    .result-text textarea::placeholder { color:var(--muted); font-style:italic; }
+    .combo-image-zone {
+      padding:16px 16px 16px 0;
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:flex-start;
+      gap:8px; min-width:130px;
+    }
+    .combo-upload-area {
+      width:120px; height:90px;
+      border:1px dashed var(--border); border-radius:var(--radius);
+      display:flex; flex-direction:column;
+      align-items:center; justify-content:center;
+      cursor:pointer;
+      transition:border-color var(--t), background var(--t);
+      overflow:hidden; background:var(--bg);
+    }
+    .combo-upload-area:hover { border-color:var(--accent); background:rgba(88,166,255,.04); }
+    .combo-upload-area img { width:100%; height:100%; object-fit:contain; }
+    .combo-upload-area span {
+      font-size:10px; color:var(--muted);
+      text-align:center; padding:4px; line-height:1.4;
+    }
+    .combo-label { font-size:10px; color:var(--muted); text-align:center; }
+    .empty-state {
+      text-align:center; padding:48px 16px; color:var(--muted);
+      border:1px dashed var(--border); border-radius:var(--radius);
+    }
+    .empty-state svg { opacity:.3; margin-bottom:12px; }
+    .empty-state p { font-size:13px; }
+
+    /* ═══════════════════════════════
+       PAGE 2 — THREAT REFERENCE
+    ═══════════════════════════════ */
+    .p2-hero {
+      margin-bottom: 36px;
+    }
+    .p2-eyebrow {
+      font-size: 11px; font-weight: 600;
+      letter-spacing: .14em; text-transform: uppercase;
+      color: var(--accent5); margin-bottom: 10px;
+    }
+    .p2-title {
+      font-size: 28px; font-weight: 800;
+      letter-spacing: -.03em; line-height: 1.2;
+      margin-bottom: 10px;
+    }
+    .p2-title em { font-style: normal; color: var(--accent5); }
+    .p2-subtitle { color: var(--muted); font-size: 14px; max-width: 560px; }
+
+    /* stat chips row */
+    .stat-row {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      margin: 24px 0 36px;
+    }
+    .stat-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 16px;
+      display: flex; flex-direction: column;
+    }
+    .stat-chip .num {
+      font-size: 22px; font-weight: 800;
+      letter-spacing: -.03em;
+    }
+    .stat-chip .lbl {
+      font-size: 11px; color: var(--muted);
+      letter-spacing: .04em; text-transform: uppercase;
+    }
+    .stat-chip.c-blue  .num { color: var(--accent); }
+    .stat-chip.c-green .num { color: var(--accent3); }
+    .stat-chip.c-red   .num { color: var(--accent2); }
+    .stat-chip.c-purp  .num { color: var(--accent5); }
+
+    /* device tabs inside page 2 */
+    .ref-tabs {
+      display: flex; gap: 6px; margin-bottom: 24px; flex-wrap: wrap;
+    }
+    .ref-tab {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 18px;
+      font-size: 12px; font-weight: 600;
+      letter-spacing: .05em; text-transform: uppercase;
+      cursor: pointer; color: var(--muted);
+      transition: all var(--t);
+    }
+    .ref-tab:hover { color: var(--text); border-color: var(--muted); }
+    .ref-tab.active { color: var(--text); border-color: var(--accent5); background: rgba(188,140,255,.1); }
+
+    /* regulation cards */
+    .ref-section { display: none; }
+    .ref-section.active { display: block; }
+
+    .reg-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px; margin-bottom: 32px;
+    }
+    .reg-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .reg-card-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+      background: rgba(0,0,0,.15);
+    }
+    .reg-badge {
+      font-size: 10px; font-weight: 800;
+      letter-spacing: .1em; text-transform: uppercase;
+      padding: 3px 8px; border-radius: 4px;
+      white-space: nowrap;
+    }
+    .rb-blue  { background:rgba(88,166,255,.15);  color:var(--accent);  border:1px solid rgba(88,166,255,.3); }
+    .rb-green { background:rgba(63,185,80,.15);   color:var(--accent3); border:1px solid rgba(63,185,80,.3); }
+    .rb-red   { background:rgba(247,129,102,.15); color:var(--accent2); border:1px solid rgba(247,129,102,.3); }
+    .rb-purp  { background:rgba(188,140,255,.15); color:var(--accent5); border:1px solid rgba(188,140,255,.3); }
+    .reg-name { font-weight: 700; font-size: 13px; }
+    .reg-body { padding: 16px 18px; }
+    .reg-desc { font-size: 13px; color: var(--muted); margin-bottom: 14px; line-height: 1.6; }
+    .reg-points { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+    .reg-points li {
+      display: flex; gap: 8px; font-size: 12px; line-height: 1.5;
+    }
+    .reg-points li::before {
+      content: '›'; color: var(--accent5); font-weight: 700;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .rel-block {
+      margin-top: 14px; padding-top: 14px;
+      border-top: 1px solid var(--border2);
+    }
+    .rel-title {
+      font-size: 10px; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+    }
+    .rel-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .rel-chip {
+      font-size: 11px; padding: 3px 10px;
+      border-radius: 20px; font-weight: 500;
+    }
+    .rc-accs   { background:rgba(88,166,255,.1);  color:var(--accent);  border:1px solid rgba(88,166,255,.2); }
+    .rc-batdok { background:rgba(63,185,80,.1);   color:var(--accent3); border:1px solid rgba(63,185,80,.2); }
+    .rc-wvsm   { background:rgba(188,140,255,.1); color:var(--accent5); border:1px solid rgba(188,140,255,.2); }
+
+    /* threat table */
+    .threat-section-label {
+      font-size: 11px; font-weight: 700;
+      letter-spacing: .12em; text-transform: uppercase;
+      color: var(--muted); margin: 32px 0 14px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .threat-section-label::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    .threat-table-wrap { overflow-x: auto; border-radius: var(--radius-lg); border: 1px solid var(--border); }
+    table {
+      width: 100%; border-collapse: collapse;
+      font-size: 12px; min-width: 680px;
+    }
+    thead tr {
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      padding: 10px 14px; text-align: left;
+      font-size: 10px; font-weight: 700;
+      letter-spacing: .1em; text-transform: uppercase;
+      color: var(--muted); white-space: nowrap;
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--border2);
+      transition: background var(--t);
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,.02); }
+    td { padding: 11px 14px; vertical-align: top; line-height: 1.5; }
+
+    .td-threat { font-weight: 600; color: var(--text); }
+    .td-attack {
+      font-family: var(--font-mono); font-size: 10px;
+      color: var(--accent2); background: rgba(247,129,102,.1);
+      border: 1px solid rgba(247,129,102,.2);
+      padding: 2px 6px; border-radius: 4px;
+      white-space: nowrap; display: inline-block;
+    }
+    .td-control { color: var(--muted); }
+    .td-layer {
+      font-size: 10px; padding: 2px 7px;
+      border-radius: 4px; white-space: nowrap;
+      font-weight: 600; display: inline-block;
+    }
+    .layer-comm  { background:rgba(88,166,255,.12); color:var(--accent); }
+    .layer-hw    { background:rgba(63,185,80,.12);  color:var(--accent3); }
+    .layer-firm  { background:rgba(210,153,34,.12); color:var(--accent4); }
+    .layer-mon   { background:rgba(247,129,102,.12);color:var(--accent2); }
+    .layer-api   { background:rgba(188,140,255,.12);color:var(--accent5); }
+    .layer-cloud { background:rgba(88,166,255,.08); color:var(--accent); }
+    .layer-phys  { background:rgba(210,153,34,.1);  color:var(--accent4); }
+
+    .td-nist {
+      font-family: var(--font-mono); font-size: 11px; color: var(--accent3);
+    }
+    .td-feasibility { color: var(--muted); font-size: 11px; }
+    .feasibility-flag {
+      display: inline-block; width: 6px; height: 6px;
+      border-radius: 50%; margin-right: 5px; flex-shrink: 0;
+      vertical-align: middle;
+    }
+    .flag-ok   { background: var(--accent3); }
+    .flag-dep  { background: var(--accent4); }
+    .flag-hard { background: var(--accent2); }
+
+    footer {
+      margin-top: 48px; border-top: 1px solid var(--border);
+      padding-top: 16px; color: var(--muted); font-size: 11px;
+      display: flex; align-items: center; gap: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════ TOP NAV ═══════════ -->
+<nav class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-dot"></div>
+    <span class="brand-name">SecureDevice Suite</span>
+  </div>
+  <button class="tab-btn active" onclick="showPage('p-report', this)">
+    <svg viewBox="0 0 16 16" fill="currentColor"><path d="M2 2.5A.5.5 0 0 1 2.5 2h11a.5.5 0 0 1 .5.5v1a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-1zm0 4a.5.5 0 0 1 .5-.5h11a.5.5 0 0 1 0 1h-11a.5.5 0 0 1-.5-.5zm0 4a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5z"/></svg>
+    Issue Report
+  </button>
+  <button class="tab-btn" onclick="showPage('p-threats', this)">
+    <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a2 2 0 0 1 2 2v4H6V3a2 2 0 0 1 2-2zm3 6V3a3 3 0 0 0-6 0v4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/></svg>
+    Threat Reference
+  </button>
+</nav>
+
+<!-- ═══════════ PAGE 1: ISSUE REPORT ═══════════ -->
+<div id="p-report" class="page active">
+
+  <div class="p1-header">
+    <div>
+      <div class="header-badge">Diagnostic Tool</div>
+    </div>
+    <h1>Device <span>Issue Report</span></h1>
+  </div>
+
+  <div class="device-panel">
+    <p class="section-label">Select Affected Devices</p>
+    <div class="device-grid">
+
+      <!-- ACCS -->
+      <div class="device-card">
+        <input type="checkbox" id="chk-accs" value="ACCS" onchange="updateResults()" />
+        <label class="device-label" for="chk-accs">
+          <div class="device-icon">
+            <img id="img-accs" src="" alt="" style="display:none" />
+            <span id="emoji-accs">📡</span>
+          </div>
+          <span class="device-name">ACCS</span>
+          <div class="upload-row">
+            <button class="upload-btn" type="button" onclick="event.preventDefault(); document.getElementById('file-accs').click()">Upload Image</button>
+            <input type="file" id="file-accs" class="hidden" accept="image/png,image/jpeg" onchange="previewDevice(this,'accs')" />
+          </div>
+        </label>
+        <div class="check-mark">
+          <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+
+      <!-- WVSM -->
+      <div class="device-card">
+        <input type="checkbox" id="chk-wvsm" value="WVSM" onchange="updateResults()" />
+        <label class="device-label" for="chk-wvsm">
+          <div class="device-icon">
+            <img id="img-wvsm" src="" alt="" style="display:none" />
+            <span id="emoji-wvsm">📻</span>
+          </div>
+          <span class="device-name">WVSM</span>
+          <div class="upload-row">
+            <button class="upload-btn" type="button" onclick="event.preventDefault(); document.getElementById('file-wvsm').click()">Upload Image</button>
+            <input type="file" id="file-wvsm" class="hidden" accept="image/png,image/jpeg" onchange="previewDevice(this,'wvsm')" />
+          </div>
+        </label>
+        <div class="check-mark">
+          <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+
+      <!-- BATDOK -->
+      <div class="device-card">
+        <input type="checkbox" id="chk-batdok" value="BATDOK" onchange="updateResults()" />
+        <label class="device-label" for="chk-batdok">
+          <div class="device-icon">
+            <img id="img-batdok" src="" alt="" style="display:none" />
+            <span id="emoji-batdok">🔋</span>
+          </div>
+          <span class="device-name">BATDOK</span>
+          <div class="upload-row">
+            <button class="upload-btn" type="button" onclick="event.preventDefault(); document.getElementById('file-batdok').click()">Upload Image</button>
+            <input type="file" id="file-batdok" class="hidden" accept="image/png,image/jpeg" onchange="previewDevice(this,'batdok')" />
+          </div>
+        </label>
+        <div class="check-mark">
+          <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="results-area" class="results">
+    <div class="empty-state">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <p>Select one or more devices above to view issue details.</p>
+    </div>
+  </div>
+
+  <footer>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+      <line x1="12" y1="16" x2="12.01" y2="16"/>
+    </svg>
+    Device Issue Report Tool — Add your notes in the text fields below each issue.
+  </footer>
+</div>
+
+
+<!-- ═══════════ PAGE 2: THREAT REFERENCE ═══════════ -->
+<div id="p-threats" class="page">
+
+  <div class="p2-hero">
+    <p class="p2-eyebrow">Security Intelligence</p>
+    <h2 class="p2-title">Regulatory &amp; <em>Threat Reference</em></h2>
+    <p class="p2-subtitle">Frameworks, controls, and ATT&amp;CK mappings for ACCS, WVSM, and BATDOK. Select a device below to explore its threat landscape.</p>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-chip c-blue"><span class="num">4</span><span class="lbl">Frameworks</span></div>
+    <div class="stat-chip c-red"><span class="num">23</span><span class="lbl">ATT&amp;CK Threats</span></div>
+    <div class="stat-chip c-green"><span class="num">23</span><span class="lbl">Controls Mapped</span></div>
+    <div class="stat-chip c-purp"><span class="num">3</span><span class="lbl">Devices Covered</span></div>
+  </div>
+
+  <!-- Device sub-tabs -->
+  <div class="ref-tabs">
+    <button class="ref-tab active" onclick="showRef('ref-accs', this)">ACCS</button>
+    <button class="ref-tab" onclick="showRef('ref-wvsm', this)">WVSM</button>
+    <button class="ref-tab" onclick="showRef('ref-batdok', this)">BATDOK</button>
+  </div>
+
+  <!-- ─── ACCS ─── -->
+  <div id="ref-accs" class="ref-section active">
+
+    <div class="reg-grid">
+      <div class="reg-card">
+        <div class="reg-card-head">
+          <span class="reg-badge rb-blue">UNECE R155</span>
+          <span class="reg-name">Cyber Security Management System</span>
+        </div>
+        <div class="reg-body">
+          <p class="reg-desc">International regulation requiring a continuous CSMS across design, production, and post-production — not a one-time document. Certificate renews every 3 years.</p>
+          <ul class="reg-points">
+            <li>Identifies, assesses, and mitigates cyber risks across the full device lifecycle</li>
+            <li>Annex 5 threat catalog maps directly onto known attack vectors</li>
+            <li>Re-certification every 3 years mandates sustained security posture</li>
+          </ul>
+          <div class="rel-block">
+            <p class="rel-title">Applies to</p>
+            <div class="rel-chips">
+              <span class="rel-chip rc-accs">ACCS — must demonstrate continuous security process before field deployment, including threat monitoring for the full device lifetime</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reg-card">
+        <div class="reg-card-head">
+          <span class="reg-badge rb-green">CISA ICS</span>
+          <span class="reg-name">Defense-in-Depth</span>
+        </div>
+        <div class="reg-body">
+          <p class="reg-desc">Multiple independent layers so no single failure is catastrophic. Lessons from Stuxnet (verify bus connections) and Ukraine grid attacks (segment control from business IT).</p>
+          <ul class="reg-points">
+            <li>Verify every device connecting to the control bus before enabling it</li>
+            <li>Segment the control network from all other networks</li>
+            <li>Independent actuator monitoring catches modules misreporting status</li>
+          </ul>
+          <div class="rel-block">
+            <p class="rel-title">Applies to</p>
+            <div class="rel-chips">
+              <span class="rel-chip rc-accs">ACCS peripheral bus — direct fix for auto-detect bus and all BadUSB-class threats</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="threat-section-label">ATT&amp;CK Threat Controls — ACCS</div>
+    <div class="threat-table-wrap">
+      <table>
+        <thead><tr>
+          <th>Threat</th><th>ATT&amp;CK</th><th>Control</th><th>Layer</th><th>NIST 800-53</th><th>Feasibility</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td class="td-threat">Unauthorized command injection — inject treatment</td>
+            <td><span class="td-attack">T0885</span></td>
+            <td class="td-control">Application-layer command authentication; every treatment command signed by the physician</td>
+            <td><span class="td-layer layer-comm">Communications</span></td>
+            <td class="td-nist">SC-8, IA-3</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>Depends on latency of signature verification in command loop</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Spoof reporting — fake status telemetry</td>
+            <td><span class="td-attack">T0856</span></td>
+            <td class="td-control">Independent actuator safety monitor cross-checks commands against actual actuator state</td>
+            <td><span class="td-layer layer-mon">Monitoring</span></td>
+            <td class="td-nist">SI-4, SI-7</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>Requires a separate independent monitor channel</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Modify parameter — change vent/pump setpoint</td>
+            <td><span class="td-attack">T0836</span></td>
+            <td class="td-control">Hard physiological bounds enforced in a separate safety layer that cannot be overridden by the command channel</td>
+            <td><span class="td-layer layer-firm">Firmware</span></td>
+            <td class="td-nist">SI-10, SI-7</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>Setpoint limits must live in an isolated safety partition</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Module firmware — actuator reports normal while misbehaving</td>
+            <td><span class="td-attack">T0839</span></td>
+            <td class="td-control">Signed firmware and secure boot on every actuator module</td>
+            <td><span class="td-layer layer-firm">Firmware</span></td>
+            <td class="td-nist">SI-7(9)</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>Requires per-module roots of trust</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Supply chain — tampered peripheral on auto-detect bus</td>
+            <td><span class="td-attack">T0862</span></td>
+            <td class="td-control">Cryptographic peripheral authentication; bus verifies vendor-signed identity before enabling module</td>
+            <td><span class="td-layer layer-api">APIs / Interfaces</span></td>
+            <td class="td-nist">CM-7, SA-10</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>Bus must support challenge-response</td>
+          </tr>
+          <tr>
+            <td class="td-threat">External remote services / weak endpoint pivot</td>
+            <td><span class="td-attack">T0822</span></td>
+            <td class="td-control">Domain segmentation via secure gateway; display domain walled off from actuator domain</td>
+            <td><span class="td-layer layer-api">APIs / Interfaces</span></td>
+            <td class="td-nist">SC-7, AC-4</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>Depends on internal architectural separation</td>
+          </tr>
+          <tr>
+            <td class="td-threat">AiTM / encrypted-channel interception on remote link</td>
+            <td><span class="td-attack">T1557</span></td>
+            <td class="td-control">mTLS with HSM-held keys; replay protection at application layer</td>
+            <td><span class="td-layer layer-cloud">Cloud Interfaces</span></td>
+            <td class="td-nist">SC-8, SC-12</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>Requires HSM on the control module</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Replication through removable media — service port</td>
+            <td><span class="td-attack">T0847</span></td>
+            <td class="td-control">Signed maintenance sessions, authenticated service tooling, write-once audit log</td>
+            <td><span class="td-layer layer-phys">Physical Access</span></td>
+            <td class="td-nist">MA-4, AU-9</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>Service port must enforce authenticated sessions</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Denial of control — link severed mid-procedure</td>
+            <td><span class="td-attack">T0813</span></td>
+            <td class="td-control">Fail-safe local autonomy on link loss; holds last clinician setting</td>
+            <td><span class="td-layer layer-mon">Monitoring</span></td>
+            <td class="td-nist">CP-10, SI-13</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-ok"></span>Fail-safe behavior on link-loss should be implemented</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div><!-- /ref-accs -->
+
+  <!-- ─── WVSM ─── -->
+  <div id="ref-wvsm" class="ref-section">
+
+    <div class="reg-grid">
+      <div class="reg-card">
+        <div class="reg-card-head">
+          <span class="reg-badge rb-purp">ISO SAE 21434</span>
+          <span class="reg-name">Automotive Cybersecurity Engineering</span>
+        </div>
+        <div class="reg-body">
+          <p class="reg-desc">The engineering "how" behind R155. Defines TARA methodology maintained across the full lifecycle, secure boot for firmware integrity, and mutual TLS with HSM-protected certificates.</p>
+          <ul class="reg-points">
+            <li>TARA (Threat Analysis and Risk Assessment) maintained across the whole lifecycle</li>
+            <li>Secure boot ensures only cryptographically verified firmware runs</li>
+            <li>Mutual TLS with HSM-protected certs for the cloud remote channel</li>
+          </ul>
+          <div class="rel-block">
+            <p class="rel-title">Applies to</p>
+            <div class="rel-chips">
+              <span class="rel-chip rc-wvsm">WVSM — secure boot directly fixes firmware-compromise and fake-readings threats</span>
+              <span class="rel-chip rc-accs">ACCS — threat modeling kept current as product evolves</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reg-card">
+        <div class="reg-card-head">
+          <span class="reg-badge rb-blue">UNECE R156</span>
+          <span class="reg-name">Software Update Management System (SUMS)</span>
+        </div>
+        <div class="reg-body">
+          <p class="reg-desc">Mandates secure OTA updates with records showing each update was authorized and verified. Atomic updates with automatic rollback ensure devices are never left half-updated.</p>
+          <ul class="reg-points">
+            <li>Every OTA update must be cryptographically authorized</li>
+            <li>Atomic updates with automatic rollback on failure</li>
+            <li>Audit trail for every update event</li>
+          </ul>
+          <div class="rel-block">
+            <p class="rel-title">Applies to</p>
+            <div class="rel-chips">
+              <span class="rel-chip rc-wvsm">WVSM — firmware updates over wireless link must be signed and verified</span>
+              <span class="rel-chip rc-accs">ACCS — firmware updates to control module and actuators need authorized rollbacks</span>
+              <span class="rel-chip rc-batdok">BATDOK — every Android update must be cryptographically authorized</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="threat-section-label">ATT&amp;CK Threat Controls — WVSM</div>
+    <div class="threat-table-wrap">
+      <table>
+        <thead><tr>
+          <th>Threat</th><th>ATT&amp;CK</th><th>Control</th><th>Layer</th><th>NIST 800-53</th><th>Feasibility</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td class="td-threat">Spoof reporting — false vitals</td>
+            <td><span class="td-attack">T0856</span></td>
+            <td class="td-control">Sign each vitals frame at source; per-frame MAC + monotonic sequence number to reject replays</td>
+            <td><span class="td-layer layer-comm">Communications</span></td>
+            <td class="td-nist">SC-8</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>WVSM must support signing without battery drain or operational disruption</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Adversary-in-the-middle on BLE link</td>
+            <td><span class="td-attack">T1557</span></td>
+            <td class="td-control">Enforce BLE Secure Connections; disable legacy pairing fallbacks that enable KNOB/BIAS downgrades</td>
+            <td><span class="td-layer layer-comm">Communications</span></td>
+            <td class="td-nist">SC-8(1)</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>BLE SoC and firmware must support disabling legacy pairing</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Wireless sniffing — PHI disclosure</td>
+            <td><span class="td-attack">T0887</span></td>
+            <td class="td-control">Application-layer encryption with FIPS cipher, independent of transport layer</td>
+            <td><span class="td-layer layer-comm">Communications</span></td>
+            <td class="td-nist">SC-13</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>Dependent on cipher capability of the WVSM hardware</td>
+          </tr>
+          <tr>
+            <td class="td-threat">System firmware — malicious firmware</td>
+            <td><span class="td-attack">T0857</span></td>
+            <td class="td-control">Secure boot verifies signed firmware image on power-on; refuses unsigned images</td>
+            <td><span class="td-layer layer-hw">Hardware / Root of Trust</span></td>
+            <td class="td-nist">SI-7(9)</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>Requires hardware root of trust (immutable bootloader or secure element)</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Supply chain — firmware compromise</td>
+            <td><span class="td-attack">T0862</span></td>
+            <td class="td-control">Signed firmware updates only, delivered through physical service port (not wireless); rollbacks available</td>
+            <td><span class="td-layer layer-firm">Firmware</span></td>
+            <td class="td-nist">SI-7</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>Update mechanism must be limited to signed port-only delivery</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Physical port — firmware extraction via JTAG/SWD</td>
+            <td><span class="td-attack">T0857</span></td>
+            <td class="td-control">Disable and lock JTAG/SWD debug interfaces in production builds</td>
+            <td><span class="td-layer layer-phys">Physical Access</span></td>
+            <td class="td-nist">PE-3</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>Confirm debug ports are disabled post-production</td>
+          </tr>
+          <tr>
+            <td class="td-threat">DoS — jamming</td>
+            <td><span class="td-attack">T0814</span></td>
+            <td class="td-control">On feed drop, display last-good vitals with staleness flag; fall back to manual vitals procedure</td>
+            <td><span class="td-layer layer-mon">Monitoring</span></td>
+            <td class="td-nist">CP-10</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-ok"></span>Staleness flagging is a firmware display change; procedure is hardware-independent</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div><!-- /ref-wvsm -->
+
+  <!-- ─── BATDOK ─── -->
+  <div id="ref-batdok" class="ref-section">
+
+    <div class="reg-grid">
+      <div class="reg-card">
+        <div class="reg-card-head">
+          <span class="reg-badge rb-red">DO-326A</span>
+          <span class="reg-name">Aviation Cybersecurity Policy</span>
+        </div>
+        <div class="reg-body">
+          <p class="reg-desc">Treats security as part of airworthiness. Risk-based approach with strict segmentation of critical systems from non-critical to prevent cross-contamination.</p>
+          <ul class="reg-points">
+            <li>Security is an airworthiness requirement, not an add-on</li>
+            <li>Isolate critical systems from non-critical to prevent cross-contamination</li>
+            <li>Command-injection vulns treated with same severity as mechanical failure</li>
+          </ul>
+          <div class="rel-block">
+            <p class="rel-title">Applies to</p>
+            <div class="rel-chips">
+              <span class="rel-chip rc-batdok">BATDOK — isolation of medical data and plugins from the general Android attack surface</span>
+              <span class="rel-chip rc-accs">ACCS — command-injection treated as a patient-outcome failure</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reg-card">
+        <div class="reg-card-head">
+          <span class="reg-badge rb-blue">UNECE R156</span>
+          <span class="reg-name">Software Update Management System (SUMS)</span>
+        </div>
+        <div class="reg-body">
+          <p class="reg-desc">Mandates cryptographically authorized OTA updates with audit records and automatic rollback. Applies to any device receiving software updates over a network.</p>
+          <ul class="reg-points">
+            <li>Every update cryptographically authorized before installation</li>
+            <li>Atomic updates with automatic rollback on partial failure</li>
+            <li>Full audit trail for every software change</li>
+          </ul>
+          <div class="rel-block">
+            <p class="rel-title">Applies to</p>
+            <div class="rel-chips">
+              <span class="rel-chip rc-batdok">BATDOK — runs on Android; every patch must be cryptographically authorized per R156</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="threat-section-label">ATT&amp;CK Threat Controls — BATDOK</div>
+    <div class="threat-table-wrap">
+      <table>
+        <thead><tr>
+          <th>Threat</th><th>ATT&amp;CK</th><th>Control</th><th>Layer</th><th>NIST 800-53</th><th>Feasibility</th>
+        </tr></thead>
+        <tbody>
+          <tr>
+            <td class="td-threat">Supply chain compromise — malicious ATAK plugin</td>
+            <td><span class="td-attack">T1474</span></td>
+            <td class="td-control">Hardware plugin signature verification enforced via Samsung Knox MDM</td>
+            <td><span class="td-layer layer-api">APIs</span></td>
+            <td class="td-nist">CM-7(2)</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-ok"></span>Knox has hardware keystore and MDM enforcement</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Exploitation for privilege escalation</td>
+            <td><span class="td-attack">T1404</span></td>
+            <td class="td-control">Security patch cadence, Knox secure boot, and container isolation</td>
+            <td><span class="td-layer layer-hw">Hardware / Root of Trust</span></td>
+            <td class="td-nist">SI-2</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-hard"></span>Samsung TE 4 year support ends Jan 2027 — future patches uncertain</td>
+          </tr>
+          <tr>
+            <td class="td-threat">AiTM on JOMIS sync — PHI interception</td>
+            <td><span class="td-attack">T1557</span></td>
+            <td class="td-control">Mutual TLS to JOMIS with client cert in Knox hardware keystore</td>
+            <td><span class="td-layer layer-cloud">Cloud Interfaces</span></td>
+            <td class="td-nist">SC-8, IUA-3</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-ok"></span>Knox keystore and CSfC dual-VPN chaining are documented Knox capabilities</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Spoof sensor into BATDOK</td>
+            <td><span class="td-attack">T0856</span></td>
+            <td class="td-control">Verify source-signed vitals from WVSM before accepting data</td>
+            <td><span class="td-layer layer-api">APIs / Interfaces</span></td>
+            <td class="td-nist">SI-10</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-dep"></span>Only effective if WVSM actually signs the source to approve the chain</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Stored application data capture</td>
+            <td><span class="td-attack">T1409</span></td>
+            <td class="td-control">Knox DualDAR two-layer at-rest encryption; enforce remote wipe</td>
+            <td><span class="td-layer layer-phys">Physical Access</span></td>
+            <td class="td-nist">SC-28, MP-6</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-ok"></span>DualDAR and remote wipe are standard Knox capabilities</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Exploitation of remote services — lateral movement</td>
+            <td><span class="td-attack">T1210</span></td>
+            <td class="td-control">Server-side least privilege JOMIS service accounts; anomaly detection on device query patterns</td>
+            <td><span class="td-layer layer-cloud">Cloud Interfaces</span></td>
+            <td class="td-nist">AC-6, SI-4</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-ok"></span>Implemented on JOMIS side, not on-device</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Network DoS — jamming</td>
+            <td><span class="td-attack">T1464</span></td>
+            <td class="td-control">Offline-first design with local cache; loss of link degrades gracefully</td>
+            <td><span class="td-layer layer-mon">Monitoring</span></td>
+            <td class="td-nist">CP-10</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-ok"></span>BATDOK already caches offline; graceful degradation is existing behavior</td>
+          </tr>
+          <tr>
+            <td class="td-threat">Valid accounts — extracted credentials</td>
+            <td><span class="td-attack">T1078</span></td>
+            <td class="td-control">Short-lived hardware device certificates with revocation; non-exportable keys in Knox keystore</td>
+            <td><span class="td-layer layer-hw">Hardware / Root of Trust</span></td>
+            <td class="td-nist">IA-5</td>
+            <td class="td-feasibility"><span class="feasibility-flag flag-ok"></span>Knox keystore supports non-exportable keys; short-lived cert policy enforceable</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div><!-- /ref-batdok -->
+
+  <footer>
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+    </svg>
+    Threat Reference — UNECE R155/R156 · DO-326A · ISO SAE 21434 · CISA ICS Defense-in-Depth · ATT&amp;CK ICS/Mobile
+  </footer>
+</div><!-- /p-threats -->
+
+
+<script>
+/* ── Page switching ── */
+function showPage(pageId, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ── Ref device tabs ── */
+function showRef(sectionId, btn) {
+  document.querySelectorAll('.ref-section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.ref-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById(sectionId).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ══════════════════════════════════════════
+   ISSUE REPORT (Page 1) logic
+══════════════════════════════════════════ */
+const comboImages = {};
+
+// ═══════════════════════════════════════════════════════════════════════
+// EDIT YOUR TEXT CONTENT HERE
+// Fill in the `text:` field for each scenario key.
+// Leave as '' to keep the textarea blank.
+// ═══════════════════════════════════════════════════════════════════════
+const SCENARIOS = {
+  ACCS: {
+    title: 'ACCS Issues',
+    pill: 'pill-issue', pillLabel: 'Issue',
+    placeholder: 'Describe ACCS-specific issues here…',
+    text: '',           // ← ADD YOUR ACCS TEXT HERE
+    comboKey: null,
+  },
+  WVSM: {
+    title: 'WVSM Issues',
+    pill: 'pill-issue', pillLabel: 'Issue',
+    placeholder: 'Describe WVSM-specific issues here…',
+    text: '',           // ← ADD YOUR WVSM TEXT HERE
+    comboKey: null,
+  },
+  BATDOK: {
+    title: 'BATDOK Issues',
+    pill: 'pill-issue', pillLabel: 'Issue',
+    placeholder: 'Describe BATDOK-specific issues here…',
+    text: '',           // ← ADD YOUR BATDOK TEXT HERE
+    comboKey: null,
+  },
+  WVSM_ACCS: {
+    title: 'WVSM + ACCS — Combined Issues',
+    pill: 'pill-combo', pillLabel: 'Combination',
+    placeholder: 'Describe combined WVSM + ACCS issues here…',
+    text: '',           // ← ADD YOUR WVSM + ACCS TEXT HERE
+    comboKey: 'WVSM_ACCS',
+  },
+  WVSM_BATDOK: {
+    title: 'WVSM + BATDOK — Combined Issues',
+    pill: 'pill-combo', pillLabel: 'Combination',
+    placeholder: 'Describe combined WVSM + BATDOK issues here…',
+    text: '',           // ← ADD YOUR WVSM + BATDOK TEXT HERE
+    comboKey: 'WVSM_BATDOK',
+  },
+  WVSM_ACCS_BATDOK: {
+    title: 'WVSM + ACCS + BATDOK — Combined Issues',
+    pill: 'pill-combo', pillLabel: 'Combination',
+    placeholder: 'Describe combined WVSM + ACCS + BATDOK issues here…',
+    text: '',           // ← ADD YOUR WVSM + ACCS + BATDOK TEXT HERE
+    comboKey: 'WVSM_ACCS_BATDOK',
+  },
+};
+// ═══════════════════════════════════════════════════════════════════════
+
+function getActiveScenarios(accs, wvsm, batdok) {
+  const cards = [];
+  if (accs)   cards.push('ACCS');
+  if (wvsm)   cards.push('WVSM');
+  if (batdok) cards.push('BATDOK');
+  if (wvsm && accs && batdok) cards.push('WVSM_ACCS_BATDOK');
+  else if (wvsm && accs)      cards.push('WVSM_ACCS');
+  else if (wvsm && batdok)    cards.push('WVSM_BATDOK');
+  return cards;
+}
+
+function updateResults() {
+  const accs   = document.getElementById('chk-accs').checked;
+  const wvsm   = document.getElementById('chk-wvsm').checked;
+  const batdok = document.getElementById('chk-batdok').checked;
+  const container = document.getElementById('results-area');
+  const scenarios = getActiveScenarios(accs, wvsm, batdok);
+
+  if (scenarios.length === 0) {
+    container.innerHTML = `<div class="empty-state">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg><p>Select one or more devices above to view issue details.</p></div>`;
+    return;
+  }
+  const saved = {};
+  container.querySelectorAll('[data-scenario-key]').forEach(el => {
+    const ta = el.querySelector('textarea');
+    if (ta) saved[el.dataset.scenarioKey] = ta.value;
+  });
+  container.innerHTML = scenarios.map(k => buildCard(k, saved[k])).join('');
+  container.querySelectorAll('[data-combo-key]').forEach(el => {
+    const ck = el.dataset.comboKey;
+    if (comboImages[ck]) setComboPreview(ck, comboImages[ck]);
+  });
+}
+
+function buildCard(key, savedText) {
+  const s = SCENARIOS[key];
+  const val = savedText !== undefined ? savedText : s.text;
+  const comboUpload = s.comboKey ? buildComboUpload(s.comboKey) : '';
+  return `<div class="result-card" data-scenario-key="${key}">
+    <div class="result-header">
+      <span class="result-pill ${s.pill}">${s.pillLabel}</span>
+      <span class="result-title">${s.title}</span>
+    </div>
+    <div class="result-body">
+      <div class="result-text">
+        <textarea placeholder="${s.placeholder}" rows="5">${val}</textarea>
+      </div>
+      ${comboUpload}
+    </div>
+  </div>`;
+}
+
+function buildComboUpload(comboKey) {
+  return `<div class="combo-image-zone" data-combo-key="${comboKey}">
+    <div class="combo-upload-area" id="combo-area-${comboKey}" onclick="document.getElementById('combo-file-${comboKey}').click()">
+      <span>Upload<br>Combo Image</span>
+    </div>
+    <input type="file" id="combo-file-${comboKey}" class="hidden" accept="image/png,image/jpeg"
+      onchange="handleComboUpload(this, '${comboKey}')" />
+    <span class="combo-label">PNG for this<br>combination</span>
+  </div>`;
+}
+
+function previewDevice(input, device) {
+  if (!input.files || !input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('img-' + device);
+    const emoji = document.getElementById('emoji-' + device);
+    img.src = e.target.result;
+    img.style.display = 'block';
+    if (emoji) emoji.style.display = 'none';
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function handleComboUpload(input, comboKey) {
+  if (!input.files || !input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    comboImages[comboKey] = e.target.result;
+    setComboPreview(comboKey, e.target.result);
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function setComboPreview(comboKey, src) {
+  const area = document.getElementById('combo-area-' + comboKey);
+  if (!area) return;
+  area.innerHTML = `<img src="${src}" alt="combo preview" />`;
+}
+</script>
+</body>
+</html>

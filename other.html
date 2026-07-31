@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Device Issue Report</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --border: #30363d;
+            --accent: #58a6ff;
+            --accent2: #f78166;
+            --text: #e6edf3;
+            --muted: #8b949e;
+            --success: #3fb950;
+            --warn: #d29922;
+            --font-ui: 'Inter', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+            --radius: 6px;
+            --transition: 180ms ease;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-ui);
+            font-size: 14px;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 32px 16px 64px;
+        }
+
+        .shell {
+            max-width: 960px;
+            margin: 0 auto;
+        }
+
+        /* ── Header ── */
+        header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding-bottom: 28px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 32px;
+        }
+
+        .header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(88, 166, 255, .12);
+            border: 1px solid rgba(88, 166, 255, .3);
+            color: var(--accent);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        .header-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: .3
+            }
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -.02em;
+        }
+
+        h1 span {
+            color: var(--accent);
+        }
+
+        /* ── Device selector ── */
+        .section-label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
+
+        .device-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            margin-bottom: 24px;
+        }
+
+        .device-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-top: 4px;
+        }
+
+        .device-card {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .device-card input[type="checkbox"] {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .device-label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--bg);
+            transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+            cursor: pointer;
+        }
+
+        .device-card input:checked+.device-label {
+            border-color: var(--accent);
+            background: rgba(88, 166, 255, .07);
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+
+        .device-label:hover {
+            border-color: var(--muted);
+        }
+
+        .device-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, .05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .device-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .device-name {
+            font-weight: 600;
+            font-size: 13px;
+            letter-spacing: .03em;
+        }
+
+        .check-mark {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .check-mark svg {
+            width: 10px;
+            height: 10px;
+            fill: #fff;
+        }
+
+        .device-card input:checked~.check-mark {
+            display: flex;
+        }
+
+        /* ── Results area ── */
+        .results {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* ── Scenario wrapper card ── */
+        .scenario-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            animation: slideIn .2s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .scenario-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(0, 0, 0, .25);
+        }
+
+        .result-pill {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 20px;
+        }
+
+        .pill-issue {
+            background: rgba(247, 129, 102, .15);
+            color: var(--accent2);
+            border: 1px solid rgba(247, 129, 102, .3);
+        }
+
+        .pill-combo {
+            background: rgba(88, 166, 255, .12);
+            color: var(--accent);
+            border: 1px solid rgba(88, 166, 255, .25);
+        }
+
+        .scenario-title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        /* ── Vuln card grid inside each scenario ── */
+        .vuln-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .vuln-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .vuln-item {
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px 14px;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            transition: border-color var(--transition);
+        }
+
+        .vuln-item:hover {
+            border-color: var(--muted);
+        }
+
+        /* ── Attack vector tags ── */
+        .vuln-tag {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-bottom: 2px;
+            width: fit-content;
+        }
+
+        .tag-physical {
+            background: rgba(226, 75, 74, .14);
+            color: #f78166;
+            border: 1px solid rgba(226, 75, 74, .3);
+        }
+
+        .tag-rf {
+            background: rgba(127, 119, 221, .14);
+            color: #a5a0f5;
+            border: 1px solid rgba(127, 119, 221, .3);
+        }
+
+        .tag-software {
+            background: rgba(29, 158, 117, .14);
+            color: #3fb950;
+            border: 1px solid rgba(29, 158, 117, .3);
+        }
+
+        .tag-network {
+            background: rgba(186, 117, 23, .14);
+            color: #d29922;
+            border: 1px solid rgba(186, 117, 23, .3);
+        }
+
+        .tag-supply {
+            background: rgba(212, 83, 126, .14);
+            color: #f0a0c0;
+            border: 1px solid rgba(212, 83, 126, .3);
+        }
+
+        .vuln-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .vuln-desc {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.55;
+        }
+
+        /* ── Diagram strip below vuln grid ── */
+        .diagram-strip {
+            border-top: 1px solid var(--border);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .diagram-label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .diagram-zone {
+            flex: 1;
+            min-height: 80px;
+            border: 1px dashed var(--border);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg);
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .diagram-zone img {
+            max-width: 100%;
+            max-height: 160px;
+            object-fit: contain;
+            border-radius: 4px;
+        }
+
+        /* ── Empty state ── */
+        .empty-state {
+            text-align: center;
+            padding: 48px 16px;
+            color: var(--muted);
+            border: 1px dashed var(--border);
+            border-radius: var(--radius);
+        }
+
+        .empty-state svg {
+            opacity: .3;
+            margin-bottom: 12px;
+        }
+
+        .empty-state p {
+            font-size: 13px;
+        }
+
+        /* ── Footer ── */
+        footer {
+            margin-top: 48px;
+            border-top: 1px solid var(--border);
+            padding-top: 16px;
+            color: var(--muted);
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* ── Light theme ── */
+        :root.light {
+            --bg: #ffffff;
+            --surface: #f6f8fa;
+            --border: #e1e4e8;
+            --accent: #0366d6;
+            --accent2: #bd5617;
+            --text: #0b1220;
+            --muted: #495057;
+        }
+
+        :root.light .tag-physical {
+            background: rgba(226, 75, 74, .09);
+            color: #991f1e;
+            border-color: rgba(226, 75, 74, .25);
+        }
+
+        :root.light .tag-rf {
+            background: rgba(127, 119, 221, .09);
+            color: #3c3489;
+            border-color: rgba(127, 119, 221, .25);
+        }
+
+        :root.light .tag-software {
+            background: rgba(29, 158, 117, .09);
+            color: #085041;
+            border-color: rgba(29, 158, 117, .25);
+        }
+
+        :root.light .tag-network {
+            background: rgba(186, 117, 23, .09);
+            color: #633806;
+            border-color: rgba(186, 117, 23, .25);
+        }
+
+        :root.light .tag-supply {
+            background: rgba(212, 83, 126, .09);
+            color: #72243e;
+            border-color: rgba(212, 83, 126, .25);
+        }
+
+        .theme-toggle {
+            margin-left: auto;
+        }
+
+        .theme-toggle button {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        /* ── Image modal ── */
+        .img-modal {
+            position: fixed;
+            inset: 0;
+            display: none;
+            z-index: 9999;
+        }
+
+        .img-modal[aria-hidden="false"] {
+            display: block;
+        }
+
+        .img-modal-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, .65);
+        }
+
+        .img-modal-body {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            max-width: 90vw;
+            max-height: 90vh;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .img-modal-viewport {
+            width: calc(90vw - 40px);
+            height: calc(90vh - 80px);
+            overflow: hidden;
+            border-radius: 8px;
+            background: #0b0d0f;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .img-modal-viewport img {
+            max-width: none;
+            will-change: transform;
+            cursor: grab;
+        }
+
+        .img-modal-close {
+            position: absolute;
+            right: -8px;
+            top: -8px;
+            background: #111;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, .12);
+            border-radius: 18px;
+            width: 32px;
+            height: 32px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .img-modal-controls {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            background: rgba(0, 0, 0, .45);
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        .img-modal-controls .zoom-label {
+            color: #ddd;
+            font-size: 12px;
+        }
+
+        .img-modal-controls input[type="range"] {
+            width: 140px;
+        }
+
+        .img-zoom-step {
+            background: #222;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, .1);
+            padding: 4px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            line-height: 12px;
+        }
+
+        .img-zoom-pct {
+            color: #fff;
+            font-size: 12px;
+            min-width: 44px;
+            text-align: center;
+        }
+
+        .img-zoom-reset {
+            background: #111;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, .08);
+            padding: 5px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="shell">
+
+        <header>
+            <div>
+                <div class="header-badge">Diagnostic Tool</div>
+            </div>
+            <h1>Device <span>Issue Report</span></h1>
+            <div class="theme-toggle">
+                <button id="theme-toggle-btn">Light Mode</button>
+            </div>
+        </header>
+
+        <div class="device-panel">
+            <p class="section-label">Select Affected Devices</p>
+            <div class="device-grid">
+
+                <div class="device-card">
+                    <input type="checkbox" id="chk-accs" value="ACCS" onchange="updateResults()" />
+                    <label class="device-label" for="chk-accs">
+                        <div class="device-icon"><img src="images/accs.jpg" alt="ACCS" /></div>
+                        <span class="device-name">ACCS</span>
+                    </label>
+                    <div class="check-mark">
+                        <svg viewBox="0 0 12 12">
+                            <polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="device-card">
+                    <input type="checkbox" id="chk-wvsm" value="WVSM" onchange="updateResults()" />
+                    <label class="device-label" for="chk-wvsm">
+                        <div class="device-icon"><img src="images/wvsm.jpg" alt="WVSM" /></div>
+                        <span class="device-name">WVSM</span>
+                    </label>
+                    <div class="check-mark">
+                        <svg viewBox="0 0 12 12">
+                            <polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="device-card">
+                    <input type="checkbox" id="chk-batdok" value="BATDOK" onchange="updateResults()" />
+                    <label class="device-label" for="chk-batdok">
+                        <div class="device-icon"><img src="images/batdok.jpg" alt="BATDOK" /></div>
+                        <span class="device-name">BATDOK</span>
+                    </label>
+                    <div class="check-mark">
+                        <svg viewBox="0 0 12 12">
+                            <polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none"
+                                stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div id="results-area" class="results">
+            <div class="empty-state">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="12" />
+                    <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <p>Select one or more devices above to view issue details.</p>
+            </div>
+        </div>
+
+        <footer>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            Device Issue Report Tool &mdash; For ARLIS Project, Team IL (2026)
+        </footer>
+    </div>
+
+    <!-- Image modal -->
+    <div id="img-modal" class="img-modal" aria-hidden="true">
+        <div class="img-modal-backdrop" data-close></div>
+        <div class="img-modal-body">
+            <button class="img-modal-close" data-close>✕</button>
+            <div class="img-modal-viewport">
+                <img id="img-modal-img" src="" alt="Diagram" />
+            </div>
+            <div class="img-modal-controls">
+                <span class="zoom-label">Zoom</span>
+                <button id="img-zoom-decr" class="img-zoom-step">−</button>
+                <input id="img-zoom-slider" type="range" min="25" max="600" step="10" value="100" />
+                <button id="img-zoom-incr" class="img-zoom-step">+</button>
+                <div id="img-zoom-pct" class="img-zoom-pct">100%</div>
+                <button id="img-zoom-reset" class="img-zoom-reset">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ── Vulnerability data ──────────────────────────────────────────────────────
+        // Each entry has: tag (css class suffix), tagLabel, title, desc
+        // Tags: physical | rf | software | network | supply
+
+        const SCENARIOS = {
+
+            ACCS: {
+                title: 'ACCS Issues',
+                pill: 'pill-issue',
+                pillLabel: 'Issue',
+                diagram: 'images/basic_image.png',
+                vulns: [
+                    { tag: 'physical', tagLabel: 'Physical access', title: 'Unauthorized maintenance device', desc: 'An attacker posing as a technician connects an unauthorized laptop to the ACCS and modifies system settings or treatment guidance.' },
+                    { tag: 'physical', tagLabel: 'Physical access', title: 'Credential theft through physical tampering', desc: 'A small hidden device is attached to the ACCS workstation to capture usernames, passwords, and system settings entered by medical personnel.' },
+                    { tag: 'software', tagLabel: 'Software', title: 'False patient data', desc: 'An attacker alters patient vital signs displayed on the ACCS, causing caregivers to make decisions based on incorrect information.' },
+                    { tag: 'software', tagLabel: 'Software', title: 'Altered treatment settings', desc: 'An attacker changes treatment parameters or automated decision rules, causing the system to recommend incorrect care.' },
+                    { tag: 'supply', tagLabel: 'Supply chain', title: 'Compromised software update', desc: 'A malicious software update installs hidden code that gives an attacker long-term access to the system.' },
+                    { tag: 'network', tagLabel: 'Network', title: 'Denial-of-Service attack', desc: 'An attacker overwhelms the ACCS network connection, preventing monitoring information from being sent or received.' },
+                    { tag: 'network', tagLabel: 'Network', title: 'Unauthorized access from another network', desc: 'An attacker gains access to the ACCS network from a less secure network, allowing direct interaction with the device.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Intercepted or falsified communications', desc: 'An attacker intercepts or alters information sent between ACCS and remote medical personnel, creating a false picture of the patient’s condition.' },],
+            },
+
+            WVSM: {
+                title: 'WVSM Issues',
+                pill: 'pill-issue',
+                pillLabel: 'Issue',
+                diagram: 'images/basic_image.png',
+                vulns: [
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Interception of patient vital signs', desc: 'An attacker listens to wireless transmissions and obtains real-time patient health information.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Wireless signal disruption', desc: 'An attacker interferes with the monitor’s wireless signal, preventing vital signs from reaching caregivers.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Injection of false patient readings', desc: 'An attacker sends fake vital signs to the monitoring system, causing caregivers to respond to a condition that does not exist.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Impersonation of a trusted device', desc: 'An attacker tricks the monitor into accepting data from an unauthorized device that appears legitimate.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Fake sensor signals', desc: 'An attacker uses nearby equipment to make the monitor believe a patient has different vital signs than they actually do.' },
+                    { tag: 'physical', tagLabel: 'Physical access', title: 'Compromised charging equipment', desc: 'A modified charging station installs malicious software or alters device settings when the monitor is connected for charging.' },
+                    { tag: 'physical', tagLabel: 'Physical access', title: 'Unauthorized device pairing', desc: 'An attacker impersonates an approved device and connects to the monitoring system without authorization.' },
+                    { tag: 'supply', tagLabel: 'Supply chain', title: 'Tampered replacement sensor', desc: 'A counterfeit sensor provides inaccurate readings while appearing identical to an approved component.' },
+                    { tag: 'software', tagLabel: 'Software', title: 'Theft of user credentials', desc: 'Malicious software captures usernames and passwords, allowing unauthorized access to patient information and system settings.' },],
+            },
+
+            BATDOK: {
+                title: 'BATDOK Issues',
+                pill: 'pill-issue',
+                pillLabel: 'Issue',
+                diagram: 'images/basic_image.png',
+                vulns: [
+                    { tag: 'physical', tagLabel: 'Physical access', title: 'Captured device exploitation', desc: 'A lost or captured BATDOK device is used to recover patient records, location information, and operational data.' },
+                    { tag: 'physical', tagLabel: 'Physical access', title: 'Compromised charging station', desc: 'An attacker replaces a legitimate charging station with a modified version that secretly installs malware while the device is charging.' },
+                    { tag: 'software', tagLabel: 'Software', title: 'Compromised mobile device', desc: 'Weaknesses in the phone or tablet operating system allow attackers to access BATDOK data or functions.' },
+                    { tag: 'network', tagLabel: 'Network', title: 'False casualty records', desc: 'An attacker inserts fake patient records into the medical information system, creating confusion about injuries, treatments, or patient status.' },
+                    { tag: 'network', tagLabel: 'Network', title: 'Modification of patient records during transfer', desc: 'An attacker intercepts and changes casualty information while it is being shared between medical teams.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Spoofed communications link', desc: 'An attacker impersonates a trusted communications system and interferes with the transfer of medical information.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'GPS disruption', desc: 'An attacker blocks GPS signals, causing casualty locations to become inaccurate or outdated.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Communications disruption in contested environments', desc: 'Jamming, interference, or terrain prevents medical information from being transmitted reliably.' },],
+            },
+
+            WVSM_ACCS: {
+                title: 'WVSM + ACCS — Combined Issues',
+                pill: 'pill-combo',
+                pillLabel: 'Combination',
+                diagram: 'images/wvsm+batdok.png',
+                vulns: [
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'False patient data propagated across systems', desc: 'An attacker compromises the patient monitor and injects false vital signs. The incorrect information is then shared across connected systems, causing caregivers to make decisions based on inaccurate data.' },
+                    { tag: 'network', tagLabel: 'Network', title: 'Delayed patient information', desc: 'An attacker delays patient data so caregivers believe they are seeing current information when it is actually outdated.' },
+                    { tag: 'software', tagLabel: 'Software', title: 'Suppression of critical alerts', desc: 'False patient data prevents warning alarms from activating, causing caregivers to miss signs of patient deterioration.' },
+                ],
+            },
+
+            WVSM_BATDOK: {
+                title: 'WVSM + BATDOK — Combined Issues',
+                pill: 'pill-combo',
+                pillLabel: 'Combination',
+                diagram: 'images/wvsm+batdok.png',
+                vulns: [
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'False patient data propagated across systems', desc: 'An attacker compromises the patient monitor and injects false vital signs. The incorrect information is then shared with BATDOK, leading to inaccurate casualty records and treatment decisions.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Replay attack against wireless monitoring', desc: 'An attacker captures wireless patient data, modifies it, and retransmits it to connected systems while appearing to be a trusted device.' },
+                ],
+            },
+
+            WVSM_ACCS_BATDOK: {
+                title: 'WVSM + ACCS + BATDOK — Combined Issues',
+                pill: 'pill-combo',
+                pillLabel: 'Combination',
+                diagram: 'images/wvsm+accs+batdok.png',
+                vulns: [
+                    { tag: 'rf', tagLabel: 'RF / wireless', title: 'False patient data propagated across the care chain', desc: 'An attacker compromises the patient monitor and injects false vital signs. The incorrect information is shared across BATDOK, ACCS, and remote medical personnel, affecting every decision-maker.' },
+                    { tag: 'supply', tagLabel: 'Supply chain', title: 'Compromise of trusted system credentials', desc: 'An attacker steals the digital credentials used to establish trust between devices, allowing them to impersonate legitimate systems.' },
+                    { tag: 'network', tagLabel: 'Network', title: 'Weakening of secure communications', desc: 'An attacker forces connected systems to use less secure communications, making sensitive medical information easier to intercept.' },
+                    { tag: 'physical', tagLabel: 'Physical access', title: 'Insider compromise across multiple systems', desc: 'A trusted individual with access to several devices intentionally installs malware or alters data across the medical network.' },
+                ],
+            },
+
+        };
+
+        // ── Scenario selection logic ────────────────────────────────────────────────
+        function getActiveScenarios(accs, wvsm, batdok) {
+            const cards = [];
+            if (wvsm && accs && batdok) cards.push('WVSM_ACCS_BATDOK');
+            else if (wvsm && accs) cards.push('WVSM_ACCS');
+            else if (wvsm && batdok) cards.push('WVSM_BATDOK');
+            if (accs) cards.push('ACCS');
+            if (wvsm) cards.push('WVSM');
+            if (batdok) cards.push('BATDOK');
+            return cards;
+        }
+
+        // ── Render ──────────────────────────────────────────────────────────────────
+        function updateResults() {
+            const accs = document.getElementById('chk-accs').checked;
+            const wvsm = document.getElementById('chk-wvsm').checked;
+            const batdok = document.getElementById('chk-batdok').checked;
+            const container = document.getElementById('results-area');
+            const scenarios = getActiveScenarios(accs, wvsm, batdok);
+            if (scenarios.length === 0) {
+                container.innerHTML = `
+      <div class="empty-state">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <p>Select one or more devices above to view issue details.</p>
+      </div>`;
+                return;
+            }
+            container.innerHTML = scenarios.map(buildScenarioCard).join('');
+        }
+
+        function buildScenarioCard(key) {
+            const s = SCENARIOS[key];
+            const vulnHTML = s.vulns.map(v => `
+    <div class="vuln-item">
+      <span class="vuln-tag tag-${v.tag}">${v.tagLabel}</span>
+      <div class="vuln-title">${v.title}</div>
+      <div class="vuln-desc">${v.desc}</div>
+    </div>`).join('');
+
+            const imgSrc = s.diagram || '';
+            const diagramSection = imgSrc ? `
+    <div class="diagram-strip">
+      <span class="diagram-label">Connections diagram</span>
+      <div class="diagram-zone" title="Click to expand">
+        <img class="diagram-img" src="${imgSrc}" alt="Diagram for ${key}" />
+      </div>
+    </div>` : '';
+
+            return `
+  <div class="scenario-card">
+    <div class="scenario-header">
+      <span class="result-pill ${s.pill}">${s.pillLabel}</span>
+      <span class="scenario-title">${s.title}</span>
+    </div>
+    <div class="vuln-grid">${vulnHTML}</div>
+    ${diagramSection}
+  </div>`;
+        }
+
+        // ── Image modal ─────────────────────────────────────────────────────────────
+        const modal = document.getElementById('img-modal');
+        const modalImg = document.getElementById('img-modal-img');
+        let scale = 1, posX = 0, posY = 0, isPanning = false, startX = 0, startY = 0;
+
+        function openModal(src, alt) {
+            modal.setAttribute('aria-hidden', 'false');
+            modalImg.src = src; modalImg.alt = alt || 'Diagram';
+            scale = 1; posX = 0; posY = 0; updateTransform(); updateZoomUI();
+        }
+        function closeModal() { modal.setAttribute('aria-hidden', 'true'); modalImg.src = ''; }
+        function updateTransform() { modalImg.style.transform = `translate(${posX}px,${posY}px) scale(${scale})`; }
+        function updateZoomUI() {
+            const s = document.getElementById('img-zoom-slider'), p = document.getElementById('img-zoom-pct');
+            if (s) s.value = String(Math.round(scale * 100));
+            if (p) p.textContent = Math.round(scale * 100) + '%';
+        }
+
+        document.addEventListener('click', ev => {
+            if (ev.target.classList.contains('diagram-img')) openModal(ev.target.src, ev.target.alt);
+            if (ev.target.dataset.close !== undefined) closeModal();
+        });
+
+        modal.addEventListener('wheel', ev => {
+            ev.preventDefault();
+            const f = ev.deltaY < 0 ? 1.12 : 0.9;
+            const rect = modalImg.getBoundingClientRect();
+            const cx = ev.clientX - rect.left, cy = ev.clientY - rect.top;
+            const prev = scale; scale = Math.max(.25, Math.min(6, scale * f));
+            posX -= (cx - posX) * (scale / prev - 1); posY -= (cy - posY) * (scale / prev - 1);
+            updateTransform(); updateZoomUI();
+        }, { passive: false });
+
+        document.getElementById('img-zoom-slider').addEventListener('input', e => {
+            scale = Math.max(.25, Math.min(6, Number(e.target.value) / 100)); updateTransform(); updateZoomUI();
+        });
+        document.getElementById('img-zoom-reset').addEventListener('click', () => {
+            scale = 1; posX = 0; posY = 0; updateTransform();
+            document.getElementById('img-zoom-slider').value = '100'; updateZoomUI();
+        });
+        document.getElementById('img-zoom-incr').addEventListener('click', () => {
+            const s = document.getElementById('img-zoom-slider');
+            s.value = String(Math.min(600, Number(s.value) + 10)); s.dispatchEvent(new Event('input'));
+        });
+        document.getElementById('img-zoom-decr').addEventListener('click', () => {
+            const s = document.getElementById('img-zoom-slider');
+            s.value = String(Math.max(25, Number(s.value) - 10)); s.dispatchEvent(new Event('input'));
+        });
+
+        modalImg.addEventListener('mousedown', ev => { isPanning = true; startX = ev.clientX - posX; startY = ev.clientY - posY; modalImg.style.cursor = 'grabbing'; ev.preventDefault(); });
+        window.addEventListener('mousemove', ev => { if (!isPanning) return; posX = ev.clientX - startX; posY = ev.clientY - startY; updateTransform(); });
+        window.addEventListener('mouseup', () => { if (isPanning) { isPanning = false; modalImg.style.cursor = 'grab'; } });
+        window.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeModal(); });
+
+        // ── Theme toggle ─────────────────────────────────────────────────────────────
+        function applyTheme(t) {
+            t === 'light' ? document.documentElement.classList.add('light') : document.documentElement.classList.remove('light');
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) btn.textContent = t === 'light' ? 'Dark Mode' : 'Light Mode';
+        }
+        (function initTheme() {
+            const saved = localStorage.getItem('site-theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            applyTheme(saved || (prefersDark ? 'dark' : 'light'));
+            document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+                const cur = document.documentElement.classList.contains('light') ? 'light' : 'dark';
+                const next = cur === 'light' ? 'dark' : 'light';
+                localStorage.setItem('site-theme', next); applyTheme(next);
+            });
+        })();
+    </script>
+</body>
+
+</html>

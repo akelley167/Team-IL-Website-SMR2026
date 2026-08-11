@@ -1,0 +1,15 @@
+# Operating System files
+.DS_Store
+Thumbs.db
+
+# IDE and Code Editors
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+
+# Log files
+*.log
+
+# API Keys / Secrets
+.env

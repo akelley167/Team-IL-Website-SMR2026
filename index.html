@@ -1,780 +1,1236 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Device Issue Report</title>
-  <style>
-    /* ── Tokens ── */
-    :root {
-      --bg:        #0d1117;
-      --surface:   #161b22;
-      --border:    #30363d;
-      --accent:    #58a6ff;
-      --accent2:   #f78166;
-      --text:      #e6edf3;
-      --muted:     #8b949e;
-      --success:   #3fb950;
-      --warn:      #d29922;
-      --font-ui:   'Inter', system-ui, sans-serif;
-      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-      --radius:    6px;
-      --transition: 180ms ease;
-    }
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Device Security Suite</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --surface2: #1c2128;
+            --border: #30363d;
+            --border2: #21262d;
+            --accent: #58a6ff;
+            --accent-dim: rgba(88, 166, 255, .12);
+            --accent2: #f78166;
+            --accent3: #3fb950;
+            --accent4: #d29922;
+            --accent5: #bc8cff;
+            --text: #e6edf3;
+            --muted: #8b949e;
+            --success: #3fb950;
+            --warn: #d29922;
+            --font-ui: 'Inter', system-ui, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+            --radius: 6px;
+            --radius-lg: 10px;
+            --transition: 180ms ease;
+            --t: 180ms ease;
+        }
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font-ui);
-      font-size: 14px;
-      line-height: 1.6;
-      min-height: 100vh;
-      padding: 32px 16px 64px;
-    }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-ui);
+            font-size: 14px;
+            line-height: 1.6;
+            min-height: 100vh;
+            padding: 32px 16px 64px;
+        }
 
-    /* ── Layout ── */
-    .shell {
-      max-width: 900px;
-      margin: 0 auto;
-    }
+        .shell {
+            max-width: 960px;
+            margin: 0 auto;
+        }
 
-    /* ── Header ── */
-    header {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding-bottom: 28px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 32px;
-    }
-    .header-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(88,166,255,.12);
-      border: 1px solid rgba(88,166,255,.3);
-      color: var(--accent);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      padding: 4px 10px;
-      border-radius: 20px;
-    }
-    .header-badge::before {
-      content: '';
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      background: var(--accent);
-      animation: pulse 2s infinite;
-    }
-    @keyframes pulse {
-      0%,100% { opacity: 1; } 50% { opacity: .3; }
-    }
-    h1 {
-      font-size: 22px;
-      font-weight: 700;
-      letter-spacing: -.02em;
-    }
-    h1 span { color: var(--accent); }
+        /* ── Header & Navigation ── */
+        header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding-bottom: 28px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
 
-    /* ── Section labels ── */
-    .section-label {
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: .1em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 12px;
-    }
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
 
-    /* ── Device selector panel ── */
-    .device-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px 24px;
-      margin-bottom: 24px;
-    }
+        .header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(88, 166, 255, .12);
+            border: 1px solid rgba(88, 166, 255, .3);
+            color: var(--accent);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
 
-    .device-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 12px;
-      margin-top: 4px;
-    }
+        .header-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: pulse 2s infinite;
+        }
 
-    .device-card {
-      position: relative;
-      cursor: pointer;
-    }
-    .device-card input[type="checkbox"] {
-      position: absolute;
-      opacity: 0;
-      width: 0; height: 0;
-    }
-    .device-label {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      padding: 16px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--bg);
-      transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
-      cursor: pointer;
-    }
-    .device-card input:checked + .device-label {
-      border-color: var(--accent);
-      background: rgba(88,166,255,.07);
-      box-shadow: 0 0 0 1px var(--accent);
-    }
-    .device-label:hover {
-      border-color: var(--muted);
-    }
-    .device-icon {
-      width: 48px; height: 48px;
-      border-radius: 8px;
-      overflow: hidden;
-      background: rgba(255,255,255,.05);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 22px;
-    }
-    .device-icon img {
-      width: 100%; height: 100%;
-      object-fit: contain;
-    }
-    .device-name {
-      font-weight: 600;
-      font-size: 13px;
-      letter-spacing: .03em;
-    }
-    .check-mark {
-      position: absolute;
-      top: 8px; right: 8px;
-      width: 18px; height: 18px;
-      border-radius: 50%;
-      background: var(--accent);
-      display: none;
-      align-items: center;
-      justify-content: center;
-    }
-    .check-mark svg { width: 10px; height: 10px; fill: #fff; }
-    .device-card input:checked ~ .check-mark { display: flex; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1 }
+            50% { opacity: .3 }
+        }
 
-    /* image upload styles removed — diagrams are static images */
+        h1 {
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -.02em;
+        }
 
-    /* ── Results area ── */
-    .results {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-    }
+        h1 span {
+            color: var(--accent);
+        }
 
-    .result-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      animation: slideIn .2s ease;
-    }
-    @keyframes slideIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
+        .nav-tabs {
+            display: flex;
+            gap: 8px;
+            margin-left: 20px;
+        }
 
-    .result-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(0,0,0,.2);
-    }
-    .result-pill {
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      padding: 2px 8px;
-      border-radius: 20px;
-    }
-    .pill-issue  { background: rgba(247,129,102,.15); color: var(--accent2); border: 1px solid rgba(247,129,102,.3); }
-    .pill-combo  { background: rgba(88,166,255,.12);  color: var(--accent);  border: 1px solid rgba(88,166,255,.25); }
-    .result-title {
-      font-weight: 600;
-      font-size: 13px;
-    }
+        .nav-tab {
+            background: none;
+            border: 1px solid transparent;
+            color: var(--muted);
+            padding: 6px 12px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all var(--transition);
+        }
 
-    .result-body {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 0;
-    }
+        .nav-tab:hover {
+            color: var(--text);
+        }
 
-    .result-text {
-      padding: 16px;
-    }
-    .result-text textarea {
-      width: 100%;
-      min-height: 100px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text);
-      font-family: var(--font-ui);
-      font-size: 13px;
-      line-height: 1.6;
-      padding: 10px 12px;
-      resize: vertical;
-      transition: border-color var(--transition);
-    }
-    .result-text textarea:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-    .result-text textarea::placeholder { color: var(--muted); font-style: italic; }
+        .nav-tab.active {
+            background: var(--surface);
+            border-color: var(--border);
+            color: var(--text);
+        }
 
-    .result-text-static {
-      width: 100%;
-      min-height: 100px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      color: var(--text);
-      font-family: var(--font-ui);
-      font-size: 13px;
-      line-height: 1.6;
-      padding: 10px 12px;
-      white-space: pre-wrap;
-    }
-    .result-text-static ul,
-    .result-text-static ol {
-      margin: 0.2em 0 0.2em 0;
-      padding-left: 1.2em;
-      list-style-position: inside;
-    }
-    .result-text-static li { margin: 0.15em 0; }
+        /* ── Page Views ── */
+        .page-view {
+            display: none;
+        }
 
-    /* combo upload styles removed — combo diagrams are static images */
+        .page-view.active {
+            display: block;
+        }
 
-    /* ── Diagram zone ── */
-    .diagram-zone {
-      width: 120px;
-      min-height: 90px;
-      border: 1px dashed var(--border);
-      border-radius: var(--radius);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 8px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 12px;
-      background: var(--bg);
-    }
-    .diagram-zone img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+        /* ── Device selector ── */
+        .section-label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
 
-    /* ── Empty state ── */
-    .empty-state {
-      text-align: center;
-      padding: 48px 16px;
-      color: var(--muted);
-      border: 1px dashed var(--border);
-      border-radius: var(--radius);
-    }
-    .empty-state svg { opacity: .3; margin-bottom: 12px; }
-    .empty-state p { font-size: 13px; }
+        .device-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            margin-bottom: 24px;
+        }
 
-    /* ── Footer ── */
-    footer {
-      margin-top: 48px;
-      border-top: 1px solid var(--border);
-      padding-top: 16px;
-      color: var(--muted);
-      font-size: 11px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-  </style>
-  <style>
-    /* Light theme overrides using CSS variables */
-    :root.light {
-      --bg:        #ffffff;
-      --surface:   #f6f8fa;
-      --border:    #e1e4e8;
-      --accent:    #0366d6;
-      --accent2:   #bd5617;
-      --text:      #0b1220;
-      --muted:     #495057;
-      --success:   #0a8a2a;
-      --warn:      #a06a00;
-      --font-ui:   'Inter', system-ui, sans-serif;
-      --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-    }
-    /* Theme toggle button */
-    .theme-toggle { margin-left: auto; display:inline-flex; align-items:center; gap:8px; }
-    .theme-toggle button { background:transparent; border:1px solid var(--border); color:var(--text); padding:6px 10px; border-radius:6px; cursor:pointer; }
-  </style>
+        .device-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-top: 4px;
+        }
 
+        .device-card {
+            position: relative;
+            cursor: pointer;
+        }
+
+        .device-card input[type="checkbox"] {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .device-label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            background: var(--bg);
+            transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+            cursor: pointer;
+        }
+
+        .device-card input:checked+.device-label {
+            border-color: var(--accent);
+            background: rgba(88, 166, 255, .07);
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+
+        .device-label:hover {
+            border-color: var(--muted);
+        }
+
+        .device-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 8px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, .05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .device-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .device-name {
+            font-weight: 600;
+            font-size: 13px;
+            letter-spacing: .03em;
+        }
+
+        .check-mark {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .check-mark svg {
+            width: 10px;
+            height: 10px;
+            fill: #fff;
+        }
+
+        .device-card input:checked~.check-mark {
+            display: flex;
+        }
+
+        /* ── Results area ── */
+        .results {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .scenario-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            overflow: hidden;
+            animation: slideIn .2s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(6px) }
+            to { opacity: 1; transform: translateY(0) }
+        }
+
+        .scenario-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(0, 0, 0, .25);
+        }
+
+        .result-pill {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 20px;
+        }
+
+        .pill-issue {
+            background: rgba(247, 129, 102, .15);
+            color: var(--accent2);
+            border: 1px solid rgba(247, 129, 102, .3);
+        }
+
+        .pill-combo {
+            background: rgba(88, 166, 255, .12);
+            color: var(--accent);
+            border: 1px solid rgba(88, 166, 255, .25);
+        }
+
+        .scenario-title {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .vuln-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .vuln-grid { grid-template-columns: 1fr; }
+        }
+
+        .vuln-item {
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px 14px;
+            background: var(--bg);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            transition: border-color var(--transition);
+        }
+
+        .vuln-item:hover {
+            border-color: var(--muted);
+        }
+
+        .vuln-tag {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-bottom: 2px;
+            width: fit-content;
+        }
+
+        .tag-physical { background: rgba(226, 75, 74, .14); color: #f78166; border: 1px solid rgba(226, 75, 74, .3); }
+        .tag-rf { background: rgba(127, 119, 221, .14); color: #a5a0f5; border: 1px solid rgba(127, 119, 221, .3); }
+        .tag-software { background: rgba(29, 158, 117, .14); color: #3fb950; border: 1px solid rgba(29, 158, 117, .3); }
+        .tag-network { background: rgba(186, 117, 23, .14); color: #d29922; border: 1px solid rgba(186, 117, 23, .3); }
+        .tag-supply { background: rgba(212, 83, 126, .14); color: #f0a0c0; border: 1px solid rgba(212, 83, 126, .3); }
+        .tag-comm,
+        .tag-communications { background: rgba(88, 166, 255, .14); color: var(--accent); border: 1px solid rgba(88, 166, 255, .3); }
+        .tag-mon { background: rgba(247, 129, 102, .14); color: var(--accent2); border: 1px solid rgba(247, 129, 102, .3); }
+        .tag-firm { background: rgba(210, 153, 34, .14); color: var(--accent4); border: 1px solid rgba(210, 153, 34, .3); }
+        .tag-api { background: rgba(188, 140, 255, .14); color: var(--accent5); border: 1px solid rgba(188, 140, 255, .3); }
+        .tag-cloud { background: rgba(63, 185, 80, .14); color: var(--accent3); border: 1px solid rgba(63, 185, 80, .3); }
+        .tag-phys { background: rgba(226, 75, 74, .14); color: #f78166; border: 1px solid rgba(226, 75, 74, .3); }
+        .tag-hw { background: rgba(63, 185, 80, .14); color: var(--accent3); border: 1px solid rgba(63, 185, 80, .3); }
+
+        .vuln-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .vuln-desc {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.55;
+        }
+
+        .diagram-strip {
+            border-top: 1px solid var(--border);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .diagram-label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        .diagram-zone {
+            flex: 1;
+            min-height: 80px;
+            border: 1px dashed var(--border);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg);
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .diagram-zone img {
+            max-width: 100%;
+            max-height: 160px;
+            object-fit: contain;
+            border-radius: 4px;
+        }
+
+        .matrix-panel {
+            margin-top: 24px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 18px;
+        }
+
+        .matrix-header {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+
+        .matrix-container {
+            width: 100%;
+            min-height: 420px;
+            background: var(--bg);
+            border: 1px solid var(--border2);
+            border-radius: var(--radius);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            overflow: hidden;
+        }
+
+        .matrix-container img {
+            max-width: 100%;
+            max-height: 720px;
+            object-fit: contain;
+            border-radius: 6px;
+        }
+
+        .p2-hero {
+            margin-bottom: 36px;
+        }
+        .p2-eyebrow {
+            font-size: 11px; font-weight: 600;
+            letter-spacing: .14em; text-transform: uppercase;
+            color: var(--accent5); margin-bottom: 10px;
+        }
+        .p2-title {
+            font-size: 28px; font-weight: 800;
+            letter-spacing: -.03em; line-height: 1.2;
+            margin-bottom: 10px;
+        }
+        .p2-title em { font-style: normal; color: var(--accent5); }
+        .p2-subtitle { color: var(--muted); font-size: 14px; max-width: 560px; }
+
+        .stat-row {
+            display: flex; flex-wrap: wrap; gap: 10px;
+            margin: 24px 0 36px;
+        }
+        .stat-chip {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 10px 16px;
+            display: flex; flex-direction: column;
+        }
+        .stat-chip .num {
+            font-size: 22px; font-weight: 800;
+            letter-spacing: -.03em;
+        }
+        .stat-chip .lbl {
+            font-size: 11px; color: var(--muted);
+            letter-spacing: .04em; text-transform: uppercase;
+        }
+        .stat-chip.c-blue  .num { color: var(--accent); }
+        .stat-chip.c-green .num { color: var(--accent3); }
+        .stat-chip.c-red   .num { color: var(--accent2); }
+        .stat-chip.c-purp  .num { color: var(--accent5); }
+
+        .ref-tabs {
+            display: flex; gap: 6px; margin-bottom: 24px; flex-wrap: wrap;
+        }
+        .ref-tab {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 8px 18px;
+            font-size: 12px; font-weight: 600;
+            letter-spacing: .05em; text-transform: uppercase;
+            cursor: pointer; color: var(--muted);
+            transition: all var(--t);
+        }
+        .ref-tab:hover { color: var(--text); border-color: var(--muted); }
+        .ref-tab.active { color: var(--text); border-color: var(--accent5); background: rgba(188,140,255,.1); }
+
+        .ref-section { display: none; }
+        .ref-section.active { display: block; }
+
+        .reg-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px; margin-bottom: 32px;
+        }
+        .reg-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+        .reg-card-head {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(0,0,0,.15);
+        }
+        .reg-badge {
+            font-size: 10px; font-weight: 800;
+            letter-spacing: .1em; text-transform: uppercase;
+            padding: 3px 8px; border-radius: 4px;
+            white-space: nowrap;
+        }
+        .rb-blue   { background:rgba(88,166,255,.15);  color:var(--accent);  border:1px solid rgba(88,166,255,.3); }
+        .rb-green { background:rgba(63,185,80,.15);   color:var(--accent3); border:1px solid rgba(63,185,80,.3); }
+        .rb-red   { background:rgba(247,129,102,.15); color:var(--accent2); border:1px solid rgba(247,129,102,.3); }
+        .rb-purp  { background:rgba(188,140,255,.15); color:var(--accent5); border:1px solid rgba(188,140,255,.3); }
+        .reg-name { font-weight: 700; font-size: 13px; }
+        .reg-body { padding: 16px 18px; }
+        .reg-desc { font-size: 13px; color: var(--muted); margin-bottom: 14px; line-height: 1.6; }
+        
+        .reg-points { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+        .reg-points li { display: flex; gap: 8px; font-size: 12px; line-height: 1.5; }
+        .reg-points li::before { content: '›'; color: var(--accent5); font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+        
+        .rel-block { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border2); }
+        .rel-title { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+        .rel-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .rel-chip { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+        .rc-accs   { background:rgba(88,166,255,.1);  color:var(--accent);  border:1px solid rgba(88,166,255,.2); }
+        .rc-batdok { background:rgba(63,185,80,.1);   color:var(--accent3); border:1px solid rgba(63,185,80,.2); }
+        .rc-wvsm   { background:rgba(188,140,255,.1); color:var(--accent5); border:1px solid rgba(188,140,255,.2); }
+
+        .threat-section-label {
+            font-size: 11px; font-weight: 700;
+            letter-spacing: .12em; text-transform: uppercase;
+            color: var(--muted); margin: 32px 0 14px;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .threat-section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+        .threat-table-wrap { overflow-x: auto; border-radius: var(--radius-lg); border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 680px; }
+        thead tr { background: var(--surface2); border-bottom: 1px solid var(--border); }
+        th { padding: 10px 14px; text-align: left; font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+        tbody tr { border-bottom: 1px solid var(--border2); transition: background var(--t); }
+        tbody tr:last-child { border-bottom: none; }
+        tbody tr:hover { background: rgba(255,255,255,.02); }
+        td { padding: 11px 14px; vertical-align: top; line-height: 1.5; }
+
+        .td-threat { font-weight: 600; color: var(--text); }
+        .td-attack {
+            font-family: var(--font-mono); font-size: 10px;
+            color: var(--accent2); background: rgba(247,129,102,.1);
+            border: 1px solid rgba(247,129,102,.2);
+            padding: 2px 6px; border-radius: 4px;
+            white-space: nowrap; display: inline-block;
+        }
+        .td-control { color: var(--muted); }
+        .td-layer { font-size: 10px; padding: 2px 7px; border-radius: 4px; white-space: nowrap; font-weight: 600; display: inline-block; }
+        
+        .layer-comm  { background:rgba(88,166,255,.12); color:var(--accent); }
+        .layer-hw    { background:rgba(63,185,80,.12);  color:var(--accent3); }
+        .layer-firm  { background:rgba(210,153,34,.12); color:var(--accent4); }
+        .layer-mon   { background:rgba(247,129,102,.12);color:var(--accent2); }
+        .layer-api   { background:rgba(188,140,255,.12);color:var(--accent5); }
+        .layer-cloud { background:rgba(88,166,255,.08); color:var(--accent); }
+        .layer-phys  { background:rgba(210,153,34,.1);  color:var(--accent4); }
+
+        .td-nist { font-family: var(--font-mono); font-size: 11px; color: var(--accent3); }
+        .td-feasibility { color: var(--muted); font-size: 11px; }
+        .feasibility-flag { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 5px; flex-shrink: 0; vertical-align: middle; }
+        .flag-ok   { background: var(--accent3); }
+        .flag-dep  { background: var(--accent4); }
+        .flag-hard { background: var(--accent2); }
+
+        /* ── Empty state ── */
+        .empty-state {
+            text-align: center;
+            padding: 48px 16px;
+            color: var(--muted);
+            border: 1px dashed var(--border);
+            border-radius: var(--radius);
+        }
+
+        .empty-state svg { opacity: .3; margin-bottom: 12px; }
+        .empty-state p { font-size: 13px; }
+
+        /* ── Footer ── */
+        footer {
+            margin-top: 48px;
+            border-top: 1px solid var(--border);
+            padding-top: 16px;
+            color: var(--muted);
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* ── Light theme variables ── */
+        :root.light {
+            --bg: #ffffff;
+            --surface: #f6f8fa;
+            --surface2: #eaeef2;
+            --border: #e1e4e8;
+            --border2: #d1d5da;
+            --accent: #0366d6;
+            --accent2: #bd5617;
+            --text: #0b1220;
+            --muted: #495057;
+        }
+
+        :root.light .tag-physical { background: rgba(226, 75, 74, .09); color: #991f1e; border-color: rgba(226, 75, 74, .25); }
+        :root.light .tag-rf { background: rgba(127, 119, 221, .09); color: #3c3489; border-color: rgba(127, 119, 221, .25); }
+        :root.light .tag-software { background: rgba(29, 158, 117, .09); color: #085041; border-color: rgba(29, 158, 117, .25); }
+        :root.light .tag-network { background: rgba(186, 117, 23, .09); color: #633806; border-color: rgba(186, 117, 23, .25); }
+        :root.light .tag-supply { background: rgba(212, 83, 126, .09); color: #72243e; border-color: rgba(212, 83, 126, .25); }
+
+        .theme-toggle { margin-left: auto; }
+        .theme-toggle button { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+
+        /* ── Image modal ── */
+        .img-modal { position: fixed; inset: 0; display: none; z-index: 9999; }
+        .img-modal[aria-hidden="false"] { display: block; }
+        .img-modal-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .65); }
+        .img-modal-body { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 90vw; max-height: 90vh; background: transparent; display: flex; align-items: center; justify-content: center; }
+        .img-modal-viewport { width: calc(90vw - 40px); height: calc(90vh - 80px); overflow: hidden; border-radius: 8px; background: #0b0d0f; display: flex; align-items: center; justify-content: center; }
+        .img-modal-viewport img { max-width: none; will-change: transform; cursor: grab; }
+        .img-modal-close { position: absolute; right: -8px; top: -8px; background: #111; color: #fff; border: 1px solid rgba(255, 255, 255, .12); border-radius: 18px; width: 32px; height: 32px; cursor: pointer; font-size: 14px; }
+        .img-modal-controls { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px; align-items: center; background: rgba(0, 0, 0, .45); padding: 8px; border-radius: 8px; }
+        .img-modal-controls .zoom-label { color: #ddd; font-size: 12px; }
+        .img-modal-controls input[type="range"] { width: 140px; }
+        .img-zoom-step { background: #222; color: #fff; border: 1px solid rgba(255, 255, 255, .1); padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 16px; line-height: 12px; }
+        .img-zoom-pct { color: #fff; font-size: 12px; min-width: 44px; text-align: center; }
+        .img-zoom-reset { background: #111; color: #fff; border: 1px solid rgba(255, 255, 255, .08); padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+    
+        /* ── Expandable Threat Detail Row ── */
+        .td-threat-link {
+            color: var(--accent);
+            cursor: pointer;
+            text-decoration: underline;
+            text-decoration-color: transparent;
+            transition: text-decoration-color var(--t);
+        }
+
+        .td-threat-link:hover {
+            text-decoration-color: var(--accent);
+        }
+
+        .threat-detail-row {
+            background: var(--surface2) !important;
+        }
+
+        .threat-detail-cell {
+            padding: 12px 16px !important;
+            border-bottom: 1px solid var(--border) !important;
+        }
+
+        .threat-detail-box {
+            position: relative;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px 36px 12px 14px;
+            font-size: 12px;
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .threat-detail-close {
+            position: absolute;
+            top: 8px;
+            right: 10px;
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: color var(--t), background var(--t);
+        }
+
+        .threat-detail-close:hover {
+            color: var(--text);
+            background: rgba(255, 255, 255, 0.1);
+        }
+    
+    </style>
 </head>
+
 <body>
-<div class="shell">
+    <div class="shell">
 
-  <!-- Header -->
-  <header>
-    <div>
-      <div class="header-badge">Diagnostic Tool</div>
-    </div>
-    <h1>Device <span>Issue Report</span></h1>
-  </header>
+        <header>
+            <div class="header-brand">
+                <div class="header-badge">Diagnostic Tool</div>
+                <h1>Device <span>Suite</span></h1>
+            </div>
 
-  <!-- Device Selector -->
-  <div class="device-panel">
-    <p class="section-label">Select Affected Devices</p>
-    <div class="device-grid">
+            <div class="nav-tabs">
+                <button class="nav-tab active" onclick="switchPage('page-report', this)">Issue Report</button>
+                <button class="nav-tab" onclick="switchPage('page-threats', this)">Threat Reference</button>
+            </div>
 
-      <!-- ACCS -->
-      <div class="device-card">
-        <input type="checkbox" id="chk-accs" value="ACCS" onchange="updateResults()" />
-        <label class="device-label" for="chk-accs">
-          <div class="device-icon" id="icon-accs">
-            <img id="img-accs" src="images/accs.jpg" alt="ACCS" />
-          </div>
-          <span class="device-name">ACCS</span>
-        </label>
-        <div class="check-mark">
-          <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div class="theme-toggle">
+                <button id="theme-toggle-btn">Light Mode</button>
+            </div>
+        </header>
+
+        <div id="page-report" class="page-view active">
+            <div class="device-panel">
+                <p class="section-label">Select Affected Devices</p>
+                <div class="device-grid">
+
+                    <div class="device-card">
+                        <input type="checkbox" id="chk-accs" value="ACCS" onchange="updateResults()" />
+                        <label class="device-label" for="chk-accs">
+                            <div class="device-icon"><img src="images/accs.jpg" alt="ACCS" /></div>
+                            <span class="device-name">ACCS</span>
+                        </label>
+                        <div class="check-mark">
+                            <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        </div>
+                    </div>
+
+                    <div class="device-card">
+                        <input type="checkbox" id="chk-wvsm" value="WVSM" onchange="updateResults()" />
+                        <label class="device-label" for="chk-wvsm">
+                            <div class="device-icon"><img src="images/wvsm.jpg" alt="WVSM" /></div>
+                            <span class="device-name">WVSM</span>
+                        </label>
+                        <div class="check-mark">
+                            <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        </div>
+                    </div>
+
+                    <div class="device-card">
+                        <input type="checkbox" id="chk-batdok" value="BATDOK" onchange="updateResults()" />
+                        <label class="device-label" for="chk-batdok">
+                            <div class="device-icon"><img src="images/batdok.jpg" alt="BATDOK" /></div>
+                            <span class="device-name">BATDOK</span>
+                        </label>
+                        <div class="check-mark">
+                            <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div id="results-area" class="results">
+                <div class="empty-state">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+                    <p>Select one or more devices above to view issue details.</p>
+                </div>
+            </div>
         </div>
-      </div>
 
-      <!-- WVSM -->
-      <div class="device-card">
-        <input type="checkbox" id="chk-wvsm" value="WVSM" onchange="updateResults()" />
-        <label class="device-label" for="chk-wvsm">
-          <div class="device-icon" id="icon-wvsm">
-            <img id="img-wvsm" src="images/wvsm.jpg" alt="WVSM" />
-          </div>
-          <span class="device-name">WVSM</span>
-        </label>
-        <div class="check-mark">
-          <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div id="page-threats" class="page-view">
+            <div class="p2-hero">
+                <h2 class="p2-title">Regulatory &amp; Threat Reference</h2>
+            </div>
+
+            <div class="stat-row">
+                <div class="stat-chip c-red"><span class="num">23</span><span class="lbl">ATT&amp;CK Threats</span></div>
+                <div class="stat-chip c-green"><span class="num">23</span><span class="lbl">Controls Mapped</span></div>
+                <div class="stat-chip c-purp"><span class="num">3</span><span class="lbl">Devices Covered</span></div>
+            </div>
+
+            <div class="ref-tabs">
+                <button class="ref-tab active" onclick="switchRef('ref-accs', this)">ACCS Matrix</button>
+                <button class="ref-tab" onclick="switchRef('ref-wvsm', this)">WVSM Matrix</button>
+                <button class="ref-tab" onclick="switchRef('ref-batdok', this)">BATDOK Matrix</button>
+            </div>
+
+            <div id="ref-accs" class="ref-section active">
+                <div class="threat-section-label">ATT&amp;CK Threat Controls — ACCS</div>
+                <div class="threat-table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Threat</th><th>ATT&amp;CK</th><th>Engineering Control Strategy</th><th>Boundary Layer</th><th>NIST 800-53</th><th>Feasibility</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body-accs"></tbody>
+                    </table>
+                </div>
+                <div class="matrix-panel">
+                    <div class="matrix-header">Risk matrix</div>
+                    <div class="matrix-container">
+                        <img src="matrices/accs_risk_matrix.png" alt="ACCS risk matrix" />
+                    </div>
+                </div>
+            </div>
+            <div id="ref-wvsm" class="ref-section">
+                <div class="threat-section-label">ATT&amp;CK Threat Controls — WVSM</div>
+                <div class="threat-table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Threat</th><th>ATT&amp;CK</th><th>Engineering Control Strategy</th><th>Boundary Layer</th><th>NIST 800-53</th><th>Feasibility</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body-wvsm"></tbody>
+                    </table>
+                </div>
+                <div class="matrix-panel">
+                    <div class="matrix-header">Risk matrix</div>
+                    <div class="matrix-container">
+                        <img src="matrices/wvsm_risk_matrix.png" alt="WVSM risk matrix" />
+                    </div>
+                </div>
+            </div>
+
+            <div id="ref-batdok" class="ref-section">
+                <div class="threat-section-label">ATT&amp;CK Threat Controls — BATDOK</div>
+                <div class="threat-table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Threat</th><th>ATT&amp;CK</th><th>Engineering Control Strategy</th><th>Boundary Layer</th><th>NIST 800-53</th><th>Feasibility</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body-batdok"></tbody>
+                    </table>
+                </div>
+                <div class="matrix-panel">
+                    <div class="matrix-header">Risk matrix</div>
+                    <div class="matrix-container">
+                        <img src="matrices/batdok_risk_matrix.png" alt="BATDOK risk matrix" />
+                    </div>
+                </div>
+            </div>
         </div>
-      </div>
 
-      <!-- BATDOK -->
-      <div class="device-card">
-        <input type="checkbox" id="chk-batdok" value="BATDOK" onchange="updateResults()" />
-        <label class="device-label" for="chk-batdok">
-          <div class="device-icon" id="icon-batdok">
-            <img id="img-batdok" src="images/batdok.jpg" alt="BATDOK" />
-          </div>
-          <span class="device-name">BATDOK</span>
-        </label>
-        <div class="check-mark">
-          <svg viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <footer>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
+            Device Issue Report Tool &mdash; For ARLIS Project, Team IL (2026)
+        </footer>
+    </div>
+
+    <div id="img-modal" class="img-modal" aria-hidden="true">
+        <div class="img-modal-backdrop" data-close></div>
+        <div class="img-modal-body">
+            <button class="img-modal-close" data-close>✕</button>
+            <div class="img-modal-viewport">
+                <img id="img-modal-img" src="" alt="Diagram" />
+            </div>
+            <div class="img-modal-controls">
+                <span class="zoom-label">Zoom</span>
+                <button id="img-zoom-decr" class="img-zoom-step">−</button>
+                <input id="img-zoom-slider" type="range" min="25" max="600" step="10" value="100" />
+                <button id="img-zoom-incr" class="img-zoom-step">+</button>
+                <div id="img-zoom-pct" class="img-zoom-pct">100%</div>
+                <button id="img-zoom-reset" class="img-zoom-reset">Reset</button>
+            </div>
         </div>
-      </div>
-
     </div>
-  </div>
 
-  <!-- Results -->
-  <div id="results-area" class="results">
-    <div class="empty-state">
-      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-      <p>Select one or more devices above to view issue details.</p>
-    </div>
-  </div>
+    <script>
+        // ── Navigation Logic ──
+        function switchPage(pageId, btn) {
+            document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            btn.classList.add('active');
+        }
 
-  <footer>
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-    Device Issue Report Tool &mdash; For ARLIS Project, Team IL (2026)
-  </footer>
+        function switchRef(sectionId, btn) {
+            document.querySelectorAll('.ref-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.ref-tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            btn.classList.add('active');
+        }
 
-</div>
+        // ── Toggle and Close inline threat details ──
+        function toggleThreatDetail(id) {
+            const detailRow = document.getElementById(id);
+            if (!detailRow) return;
+            
+            // Toggle visibility
+            if (detailRow.style.display === 'none' || detailRow.style.display === '') {
+                detailRow.style.display = 'table-row';
+            } else {
+                detailRow.style.display = 'none';
+            }
+        }
 
-<script>
-const SCENARIOS = {
+        function closeThreatDetail(id) {
+            const detailRow = document.getElementById(id);
+            if (detailRow) {
+                detailRow.style.display = 'none';
+            }
+        }
 
-  // ── Individual device cards ────────────────────────────────────────────
+        // ── Vulnerability data mapped to include the new columns & class names ──
 
-  ACCS: {
-    title: 'ACCS Issues',
-    pill: 'pill-issue',
-    pillLabel: 'Issue',
-    placeholder: 'Describe ACCS-specific issues here…',
-    text: '<li>Manipulation of patient monitoring data</li><li>Unauthorized modification of treatment algorithms</li><li>Compromise of software/firmware updates</li><li>Denial-of-Service attack</li><li>Wireless communication interception or spoofing</li>',
-    diagram: 'images/basic_image.png',
-    comboKey: null,
-  },
+        const SCENARIOS = {
 
-  WVSM: {
-    title: 'WVSM Issues',
-    pill: 'pill-issue',
-    pillLabel: 'Issue',
-    placeholder: 'Describe WVSM-specific issues here…',
-    text: '<ul><li>Wireless eavesdropping of transmitted vitals giving adversary information about the patient or the effectiveness of their attack</li><li>RF jamming causing data loss</li><li>False vital signs injections through compromised communication channels</li><li>Credential/EHR-plugin risks in ADMS software giving adversary access to other systems</li><li>Malicious USB implant into charging dock</li><li>RFID/NFC badge embedded into combat area used to authenticate device pairing</li><li>Bluetooth replay attacks to establish a rogue session and fabricate data</li><li>Sensor spoofing with RF transitter on/near patient to mimic SPO2/ECG sensor signals</li>',
-    diagram: 'images/basic_image.png',
-    comboKey: null,
-},
+            ACCS: {
+                title: 'ACCS Issues',
+                pill: 'pill-issue',
+                pillLabel: 'Issue',
+                diagram: 'images/accs_attack.png',
+                vulns: [
+                    { tag: 'software', tagLabel: 'Software', title: 'Unauthorized command injection — inject treatment', desc: 'An attacker bypasses client authorization layers to inject raw execution payloads directly into the command loop, triggering unintended treatment functions.' },
+                    { tag: 'software', tagLabel: 'Software', title: 'Spoof reporting — fake status telemetry', desc: 'An attacker alters patient vital signs displayed on the ACCS, causing caregivers to make decisions based on incorrect information.' },
+                    { tag: 'software', tagLabel: 'Software', title: 'Modify parameter — change vent/pump setpoint', desc: 'An attacker changes treatment parameters or automated decision rules, causing the system to recommend incorrect care.' },
+                    { tag: 'software', tagLabel: 'Software', title: 'Module firmware — actuator reports normal while misbehaving', desc: 'An attacker flashes compromised firmware onto an isolated actuator module, causing it to execute incorrect operations while reporting normal metrics to the central display.' },
+                    { tag: 'supply', tagLabel: 'Supply chain', title: 'Supply chain — tampered peripheral on auto-detect bus', desc: 'A malicious software update installs hidden code that gives an attacker long-term access to the system.' },
+                    { tag: 'network', tagLabel: 'Network', title: 'External remote services / weak endpoint pivot', desc: 'An attacker gains access to the ACCS network from a less secure network, allowing direct interaction with the device.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'AiTM / encrypted-channel interception on remote link', desc: 'An attacker intercepts or alters information sent between ACCS and remote medical personnel, creating a false picture of the patient’s condition.' },
+                    { tag: 'physical', tagLabel: 'Physical access', title: 'Replication through removable media — service port', desc: 'An attacker posing as a technician connects an unauthorized laptop to the ACCS and modifies system settings or treatment guidance.' },
+                    { tag: 'network', tagLabel: 'Network', title: 'Denial of control — link severed mid-procedure', desc: 'An attacker overwhelms the ACCS network connection, preventing monitoring information from being sent or received.' },
+                    { tag: 'physical', tagLabel: 'Physical access', title: 'Credential theft through physical tampering', desc: 'A small hidden device is attached to the ACCS workstation to capture usernames, passwords, and system settings entered by medical personnel.' },],
+            },
 
-  BATDOK: {
-    title: 'BATDOK Issues',
-    pill: 'pill-issue',
-    pillLabel: 'Issue',
-    placeholder: 'Describe BATDOK-specific issues here…',
-    text: '<li>Mobile platform attack surface</li><li>Data integrity chain (record syncing through Joint Operational Medicine Information Systems)</li><li>Man-In-The-Middle attacks at evacuation handoff</li><li>Availability failures in RF environments</li>',
-    diagram: 'images/basic_image.png',
-    comboKey: null,
-  },
+            WVSM: {
+                title: 'WVSM Issues',
+                pill: 'pill-issue',
+                pillLabel: 'Issue',
+                diagram: 'images/wvsm_attack.png',
+                vulns: [
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Spoof reporting — false vitals', desc: 'An attacker sends fake vital signs to the monitoring system, causing caregivers to respond to a condition that does not exist.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Adversary-in-the-middle on BLE link (Impersonation)', desc: 'An attacker tricks the monitor into accepting data from an unauthorized device that appears legitimate.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Adversary-in-the-middle on BLE link (Unauthorized device pairing)', desc: 'An attacker impersonates an approved device and connects to the monitoring system without authorization.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Adversary-in-the-middle on BLE link (Fake sensor signals)', desc: 'An attacker uses nearby equipment to make the monitor believe a patient has different vital signs than they actually do.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Wireless sniffing — PHI disclosure', desc: 'An attacker listens to wireless transmissions and obtains real-time patient health information.' },
+                    { tag: 'supply', tagLabel: 'Supply chain', title: 'System firmware — malicious firmware', desc: 'An attacker replaces the base system firmware with a modified image, allowing unauthorized control over tracking features and core operations.' },
+                    { tag: 'supply', tagLabel: 'Supply chain', title: 'Supply chain — firmware compromise', desc: 'An attacker compromises the supply chain or delivery pipeline to push malicious firmware, bypassing standard wireless protections.' },
+                    { tag: 'supply', tagLabel: 'Supply chain', title: 'Supply chain — Tampered replacement sensor', desc: 'A counterfeit sensor provides inaccurate readings while appearing identical to an approved component.' },
+                    { tag: 'physical', tagLabel: 'Physical access', title: 'Physical port — firmware extraction via JTAG/SWD', desc: 'An attacker attaches a hardware debugger to internal test pads or diagnostic ports to extract the system firmware binary for reverse engineering.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'DoS — jamming', desc: 'An attacker interferes with the monitor’s wireless signal, preventing vital signs from reaching caregivers.' },
+                    { tag: 'physical', tagLabel: 'Physical access', title: 'Compromised charging equipment', desc: 'A modified charging station installs malicious software or alters device settings when the monitor is connected for charging.' },
+                    { tag: 'software', tagLabel: 'Software', title: 'Theft of user credentials', desc: 'Malicious software captures usernames and passwords, allowing unauthorized access to patient information and system settings.' },],
+            },
 
-  // ── Combination cards ──────────────────────────────────────────────────
+            BATDOK: {
+                title: 'BATDOK Issues',
+                pill: 'pill-issue',
+                pillLabel: 'Issue',
+                diagram: 'images/batdok_attack.png',
+                vulns: [
+                    { tag: 'supply', tagLabel: 'Supply chain', title: 'Supply chain compromise — malicious ATAK plugin', desc: 'An attacker introduces a rogue or backdoored ATAK plugin into the ecosystem, attempting to execute malicious code within the high-privilege application space.' },                  
+                    { tag: 'software', tagLabel: 'Software', title: 'Exploitation for privilege escalation', desc: 'Weaknesses in the phone or tablet operating system allow attackers to access BATDOK data or functions.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'AiTM on JOMIS sync — PHI interception (Modification of patient records)', desc: 'An attacker intercepts and changes casualty information while it is being shared between medical teams.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'AiTM on JOMIS sync — PHI interception (Spoofed communications link)', desc: 'An attacker impersonates a trusted communications system and interferes with the transfer of medical information.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Spoof sensor into BATDOK', desc: 'An unauthenticated device masquerades as a legitimate medical sensor to transmit fraudulent or manipulated vital signs directly into the application.' },
+                    { tag: 'physical', tagLabel: 'Physical access', title: 'Stored application data capture', desc: 'A lost or captured BATDOK device is used to recover patient records, location information, and operational data.' },
+                    { tag: 'network', tagLabel: 'Network', title: 'Exploitation of remote services — lateral movement', desc: 'An attacker exploits weaknesses in connected remote services to move laterally across the network, attempting to compromise backend database accounts or query patterns.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Network DoS — jamming (GPS disruption)', desc: 'An attacker blocks GPS signals, causing casualty locations to become inaccurate or outdated.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Network DoS — jamming (Communications disruption)', desc: 'Jamming, interference, or terrain prevents medical information from being transmitted reliably.' },
+                    { tag: 'software', tagLabel: 'Software', title: 'Valid accounts — extracted credentials', desc: 'Malicious software captures usernames and passwords, allowing unauthorized access to patient information and system settings.' },
+                    { tag: 'physical', tagLabel: 'Physical access', title: 'Compromised charging station', desc: 'An attacker replaces a legitimate charging station with a modified version that secretly installs malware while the device is charging.' },
+                    { tag: 'network', tagLabel: 'Network', title: 'False casualty records', desc: 'An attacker inserts fake patient records into the medical information system, creating confusion about injuries, treatments, or patient status.' },]
+            },
 
-  WVSM_ACCS: {
-    title: 'WVSM + ACCS — Combined Issues',
-    pill: 'pill-combo',
-    pillLabel: 'Combination',
-    placeholder: 'Describe combined WVSM + ACCS issues here…',
-    text: '<li>Poison the source: compromise WVSM --> fake vitals flow to ACCS and remote doctor</li>',
-    comboKey: 'WVSM_ACCS',
-  },
+            WVSM_ACCS: {
+                title: 'WVSM + ACCS — Combined Issues',
+                pill: 'pill-combo',
+                pillLabel: 'Combination',
+                diagram: 'images/wvsm+accs_attack.png',
+                vulns: [
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'False patient data propagated across systems', desc: 'An attacker compromises the patient monitor and injects false vital signs. The incorrect information is then shared across connected systems, causing caregivers to make decisions based on inaccurate data.' },
+                    { tag: 'network', tagLabel: 'Network', title: 'Delayed patient information', desc: 'An attacker delays patient data so caregivers believe they are seeing current information when it is actually outdated.' },
+                    { tag: 'software', tagLabel: 'Software', title: 'Suppression of critical alerts', desc: 'False patient data prevents warning alarms from activating, causing caregivers to miss signs of patient deterioration.' },
+                ],
+            },
 
-  WVSM_BATDOK: {
-    title: 'WVSM + BATDOK — Combined Issues',
-    pill: 'pill-combo',
-    pillLabel: 'Combination',
-    placeholder: 'Describe combined WVSM + BATDOK issues here…',
-    text: '<li>Poison the source: compromise WVSM --> fake vitals flow to BATDOK and remote doctor</li>',
-    comboKey: 'WVSM_BATDOK',
-  },
+            WVSM_BATDOK: {
+                title: 'WVSM + BATDOK — Combined Issues',
+                pill: 'pill-combo',
+                pillLabel: 'Combination',
+                diagram: 'images/wvsm+batdok_attack.png',
+                vulns: [
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'False patient data propagated across systems', desc: 'An attacker compromises the patient monitor and injects false vital signs. The incorrect information is then shared with BATDOK, leading to inaccurate casualty records and treatment decisions.' },
+                    { tag: 'rf', tagLabel: 'RF/wireless', title: 'Replay attack against wireless monitoring', desc: 'An attacker captures wireless patient data, modifies it, and retransmits it to connected systems while appearing to be a trusted device.' },
+                ],
+            },
 
-  WVSM_ACCS_BATDOK: {
-    title: 'WVSM + ACCS + BATDOK — Combined Issues',
-    pill: 'pill-combo',
-    pillLabel: 'Combination',
-    placeholder: 'Describe combined WVSM + ACCS + BATDOK issues here…',
-    text: '<li>Poison the source: compromise WVSM --> fake vitals flow to BATDOK, ACCS, and remote doctor </li>',
-    comboKey: 'WVSM_ACCS_BATDOK',
-  },
+            WVSM_ACCS_BATDOK: {
+                title: 'WVSM + ACCS + BATDOK — Combined Issues',
+                pill: 'pill-combo',
+                pillLabel: 'Combination',
+                diagram: 'images/all_devices_attack.png',
+                vulns: [
+                    { tag: 'rf', tagLabel: 'RF / wireless', title: 'False patient data propagated across the care chain', desc: 'An attacker compromises the patient monitor and injects false vital signs. The incorrect information is shared across BATDOK, ACCS, and remote medical personnel, affecting every decision-maker.' },
+                    { tag: 'supply', tagLabel: 'Supply chain', title: 'Compromise of trusted system credentials', desc: 'An attacker steals the digital credentials used to establish trust between devices, allowing them to impersonate legitimate systems.' },
+                    { tag: 'network', tagLabel: 'Network', title: 'Weakening of secure communications', desc: 'An attacker forces connected systems to use less secure communications, making sensitive medical information easier to intercept.' },
+                    { tag: 'physical', tagLabel: 'Physical access', title: 'Insider compromise across multiple systems', desc: 'A trusted individual with access to several devices intentionally installs malware or alters data across the medical network.' },
+                ],
+            },
 
-};
+        };
 
-// static combo images for the three combination scenarios (WVSM+ACCS, WVSM+BATDOK, WVSM+ACCS+BATDOK)
-const COMBO_IMAGES = {
-  WVSM_ACCS: 'images/wvsm+batdok.png',
-  WVSM_BATDOK: 'images/wvsm+batdok.png',
-  WVSM_ACCS_BATDOK: 'images/wvsm+accs+batdok.png'
-};
+        const REFERENCE_TABLE_DATA = {
+            ACCS: [
+                { title: 'Unauthorized command injection — inject treatment', attack: 'T0855', control: 'Application-layer command authentication; every treatment command signed by the physician', layer: 'Communications', class: 'layer-comm', nist: 'SC-8, IA-3', feasibility: 'Depends on latency of signature verification in command loop', flag: 'flag-dep', details: 'This is one of the most threatening attacks of the whole analysis as it targets the physical harm of the patient directly. In terms of an industrial control system, the "command message" is an instruction sent to a device that makes a device execute certain actions like opening valves, spinning motors, etc. T0855 attack occurs when an attacker sends an instruction to a device without any authorization, thus making the device perform a malicious instruction as if it were coming from an authorized operator. The example of real-world inference provided by MITRE is the Maroochy Shire attack in Australia, where the attacker exploited a radio to send unauthorized commands over the remote-physician link, which made actuators deliver improper treatment to a patient. The D3FEND countermeasure to this attack is D3-MAN (Message Authentication), which is the act of authenticating the sender of a message and ensuring message integrity. In the context of ACCS, it would mean that each command should be signed cryptographically by the physician, and the ACCS control module should check this signature and not allow any unsigned or tampered messages to be executed by actuators. The associated NIST control is SC-8 (transmission confidentiality and integrity) with IA-3 (device identification and authentication). The feasibility gap is that we cannot confirm from public information whether the fielded ACCS control module can verify a signature fast enough to stay inside the real-time treatment loop that hinges on its processor.' },
+                { title: 'Spoof reporting — fake status telemetry', attack: 'T0856', control: 'Independent actuator safety monitor cross-checks commands against actual actuator state', layer: 'Monitoring', class: 'layer-mon', nist: 'SI-4, SI-7', feasibility: 'Requires a separate independent monitor channel', flag: 'flag-dep', details: 'This is the hide-the-harm technique on ACCS. A reporting message is the status data that is coming back in the opposite direction. It is the telemetry data that provides the information about the patient’s condition and the condition of the machine to the remote physician. T0856 happens when the attacker tampers with the status data and therefore the operator receives wrong data. This is best exemplified by the Stuxnet that made the centrifuges self-destruct while sending the operators the readings that everything was OK. On ACCS, the attacker can insert the harmful command (T0855) and tamper with the telemetry data. Therefore, the remote physician sees a stable patient. The oversight that justifies the whole remote care system becomes silent defeat. The D3FEND mitigation method is D3-FEMC (Firmware Embedded Monitoring Code) where monitoring code is embedded into firmware for integrity reasons. Nevertheless, the implementation of this solution in ACCS becomes the safety monitor that separates physical measuring devices and crosschecks with the commands and telemetry data in order to detect the lie in the telemetry data. This is mapped to SI-7 (software/firmware/information integrity). ' },
+                { title: 'Modify parameter — change vent/pump setpoint', attack: 'T0836', control: 'Hard physiological bounds enforced in a separate safety layer that cannot be overridden by the command channel', layer: 'Firmware', class: 'layer-firm', nist: 'SI-10, SI-7', feasibility: 'Setpoint limits must live in an isolated safety partition', flag: 'flag-dep', details: 'Unlike T0855, which sends an entire command unauthenticated, T0836 is a little more nuanced; it adjusts a particular setting or setpoint of the system. It could be viewed as not taking over the steering wheel but rather changing the speed of the cruise control. For ACCS, this means that the threat actor can manipulate the maximum pressure of the ventilator, maximum infusion rate, or oxygen setpoint. An adjustment that would appear to be valid but would push therapy to go undetected yet clinically disastrous overall. The recommended D3FEND mitigation is D3-El (Execution Isolation), which involves isolating the critical functions in such a way that they cannot be freely manipulated. With ACCS, the hard physical parameters need to exist separately in a protected safety partition that cannot be overridden by the network-exposed controller. Control SI-10 (information input validation of NIST should be applied. Feasibility is contingent upon whether ACCS keeps its safety limits in a separate partition from its main controller. ' },
+                { title: 'Module firmware — actuator reports normal while misbehaving', attack: 'T0839', control: 'Signed firmware and secure boot on every actuator module', layer: 'Firmware', class: 'layer-firm', nist: 'SI-7(9)', feasibility: 'Requires per-module roots of trust', flag: 'flag-dep', details: 'The exploit involves exploiting the firmware of a specific field module and not the master controller. ACCS is made up of modules for the ventilator, pump, oxygen, and suction, all with their respective embedded software. T0839 occurs when the attacker uploads malicious firmware onto the module. This could be in the form of a module that provides an output value to the controller and does something completely different physically, for example, a pump that gives 10 mL/hr yet delivers 40 ml/hr. This was what happened on the BD Alaris infusion pump (2019), where it had a vulnerability allowing it to report fake information. D3FEND’s mitigating strategy is D3-BA (Bootstrap Chain Authentication), ensuring the integrity of the boot or startup process chain; thus, the need for all actuator modules to have secure boot and provide attestation of their firmware hashes to the controller before the controller accepts it. SI-7(9) in NIST aligns with that strategy of verifying the boot integrity. Each of these modules need their own hardware root of trust. ' },
+                { title: 'Supply chain — tampered peripheral on auto-detect bus', attack: 'T0862', control: 'Cryptographic peripheral authentication; bus verifies vendor-signed identity before enabling module', layer: 'APIs / Interfaces', class: 'layer-api', nist: 'CM-7, SA-10', feasibility: 'Bus must support challenge-response', flag: 'flag-dep', details: 'On ACCS, a unique version of this attack vector can take place on the auto-detect bus that ACCS relies on for recognizing and configuring modules. While convenient in the field, ACCS has to trust a module based on its self-description. T0862 is when an attacker installs a compromised or a fake module in the supply chain that passes auto-detection processes, allowing the attacker to get inside the trusted zone. T0862 is a BadUSB exploit, implemented on medical actuators. D3FEND’s solution for this problem is D3-TAAN (Transfer Agent Authentication): Validating that server components of a messaging infrastructure are authorized. In this context, D3-TAAN means cryptographic peripheral attestation when the bus sends a challenge to the module and activates only those modules that have passed it by returning a signed vendor identity instead of self-management controls, which are controlled by NIST.' },
+                { title: 'External remote services / weak endpoint pivot', attack: 'T0822', control: 'Domain segmentation via secure gateway; display domain walled off from actuator domain', layer: 'APIs / Interfaces', class: 'layer-api', nist: 'SC-7, AC-4', feasibility: 'Depends on internal architectural separation', flag: 'flag-dep', details: 'This tactic involves an attacker leveraging an external path of access to the control system as the path of attack. For ACCS, it must interface with many heterogeneous endpoints: a tablet, an Android device, a TV or display, and the remote physician connection. They are all different services externally, and the weakest will set the baseline security. T0822 represents an attack where an attacker gains access through the weakest endpoint and then pivots to the actuators. The corresponding D3FEND defensive approach is D3-NI (network isolation), dividing the network to prevent compromise in one zone from spreading to other zones. This is the only architectural lesson learned from the automotive world (UNECE R155 / ISO 21434 domain), which can be applied here to create a secure boundary between the connectivity and display domain and the actuators domain so a hacked TV is not able to access the pumps.' },
+                { title: 'AiTM / encrypted-channel interception on remote link', attack: 'T1557', control: 'mTLS with HSM-held keys; replay protection at application layer', layer: 'Cloud Interfaces', class: 'layer-cloud', nist: 'SC-8, SC-12', feasibility: 'Requires HSM on the control module', flag: 'flag-dep', details: 'This attack involves the attacker secretly placing themselves in the middle of two communicating entities so that they can monitor, filter, or manipulate the traffic while both communicating entities believe they are communicating entities believe they are communicating with each other directly. This attack exists on all three devices since they all use communications that can be intercepted. In the WVSM system, the attacker-in-the 0middle setup occurs due to flaws in Bluetooth pairing KNOB (which weakens the encryption key used) and BIAS (which pretends to be a previously paired device), allowing the attacker to get between the sensor and the tablet. In BATDOK, it’s interception of the JOMIS sync to get the PHI during the transmission. In ACCS, it’s the interception of the remote command link. The D3FEND defense differs a little depending on context: for the WVSM link, the defense is D3-MH (Message Hardening), hardening the message exchange itself, through the enforcement of BLE Secure Connections and no Legacy Pairing which allows KNOB and BIAS attacks; for BATDOK and ACCS, it’s D3-MAN (Message Authentication) through mutual TLS withheld hardware keys so both authenticate and don’t allow any downgrade attacks. ' },
+                { title: 'Replication through removable media — service port', attack: 'T0847', control: 'Signed maintenance sessions, authenticated service tooling, write-once audit log', layer: 'Physical Access', class: 'layer-phys', nist: 'MA-4, AU-9', feasibility: 'Service port must enforce authenticated sessions', flag: 'flag-dep', details: 'This is the Stuxnet delivery method: malware enters the isolated system using removable media or maintenance connection rather than the network. In the case of ACCS, this is the vector through which the malware enters: an infected service laptop or USB drive might enter the ACCS through the maintenance port, installing a backdoor which will be able to persist regardless of the network security measures. This threat is countered by the D3FEND technique known as D3-CH (Credential Hardening): it is a security measure which makes sure that access and maintenance operations conducted by verified service tools and write-once audit logs of each maintenance session. NIST MA-4 (nonlocal maintenance) and AU-9 (protection of audit information) controls apply. ' },
+                { title: 'Denial of control — link severed mid-procedure', attack: 'T0813', control: 'Fail-safe local autonomy on link loss; holds last clinician setting', layer: 'Monitoring', class: 'layer-mon', nist: 'CP-10, SI-13', feasibility: 'Fail-safe behavior on link-loss should be implemented', flag: 'flag-ok', details: 'This type of attack is about denial of control during the process on the part of the operator through disconnection of the link instead of sending any harmful commands. In the case of ACCS, it is about interrupting the physician-command link during the treatment process, which can occur at an important point and will lead to the loss of control over the treatment from afar. It is not only the disconnection itself, but also what happens when the disconnection occurs; the device should not enter an uncertain or partial state because it can be dangerous. The D3FEND mitigation mechanism is D3-PM (Platform Monitoring): monitoring of the state and components of the platform in terms of the fail-safe local autonomy of the platform. It means that ACCS should retain the clinician-approved settings in case of disconnection and give an alarm R156 comes to mind. NIST correspondences are CP-10 (system recovery) and SI-13 (predictable failure prevention).' },
+                { title: 'DoS — jamming', attack: 'T0814', control: 'On feed drop, display last-good vitals with staleness flag; fall back to manual vitals procedure', layer: 'Monitoring', class: 'layer-mon', nist: 'CP-10', feasibility: 'Staleness flagging is a firmware display change; procedure is hardware-independent', flag: 'flag-ok', details: 'On ACCS, denial of service is accomplished by jamming the command link or running the control module out of its capacity so that the system cannot operate. Since the system in question is a therapy system, the denial of service while it is being used is an issue of safety per se, even though, interestingly, the point is “loss of function” and not “wrong function” of the system. D3FEND defense is, once again, D3-PM (Platform Monitoring) maintaining its safe settings. NIST maps to CP-10 (system recovery). Feasibility depends on the same unidentified issue of fail-safe design as T0813. ' }
+            ],
+            WVSM: [
+                { title: 'Spoof reporting — false vitals', attack: 'T0856', control: 'Sign each vitals frame at source; per-frame MAC + monotonic sequence number to reject replays', layer: 'Communications', class: 'layer-comm', nist: 'SC-8', feasibility: 'WVSM must support signing without battery drain or operational disruption', flag: 'flag-dep', details: 'This is the connecting method of the whole device chain, and this is why it is used on all three. A reporting message is information that the device sends about itself; T0856 is fabricating that information in order for the consumer to act based on a deception. On the WVSM, it is the source that the attacker pretends to be the sensor and sends false vital signs (which is the priority threat on WVSM). On BATDOK, it is the destination; the vitals are sent and displayed to the medic as true. On ACCS, it is the action the controller acts based on false vitals, or false status is returned to the physician remotely to mask any damage. The connecting idea here is that the single false message travels through all three devices, while the protection methods of the latter two (Knox on BATDOK, the methods used to protect ACCS) will not work, as they are built to resist the attack aimed at them, not the true-looking data from above. This particular countermeasure to the D3FEND framework is D3-MAN (Message Authentication), which authenticates the sender of a message and ensures message integrity. It is implemented by means of source-side signing, where every receiver verifies the signature and refuses the non-signed/repeated data. NIST is associated with SC-8 and SI-10. The sole control applied at the source is the most important measure for the entire architecture since it protects against the attack at once in all three components.' },
+                { title: 'Adversary-in-the-middle on BLE link', attack: 'T1557', control: 'Enforce BLE Secure Connections; disable legacy pairing fallbacks that enable KNOB/BIAS downgrades', layer: 'Communications', class: 'layer-comm', nist: 'SC-8(1)', feasibility: 'BLE SoC and firmware must support disabling legacy pairing', flag: 'flag-dep', details: 'This attack involves the attacker secretly placing themselves in the middle of two communicating entities so that they can monitor, filter, or manipulate the traffic while both communicating entities believe they are communicating entities believe they are communicating with each other directly. This attack exists on all three devices since they all use communications that can be intercepted. In the WVSM system, the attacker-in-the 0middle setup occurs due to flaws in Bluetooth pairing KNOB (which weakens the encryption key used) and BIAS (which pretends to be a previously paired device), allowing the attacker to get between the sensor and the tablet. In BATDOK, it’s interception of the JOMIS sync to get the PHI during the transmission. In ACCS, it’s the interception of the remote command link. The D3FEND defense differs a little depending on context: for the WVSM link, the defense is D3-MH (Message Hardening), hardening the message exchange itself, through the enforcement of BLE Secure Connections and no Legacy Pairing which allows KNOB and BIAS attacks; for BATDOK and ACCS, it’s D3-MAN (Message Authentication) through mutual TLS withheld hardware keys so both authenticate and don’t allow any downgrade attacks.' },
+                { title: 'Wireless sniffing — PHI disclosure', attack: 'T0887', control: 'Application-layer encryption with FIPS cipher, independent of transport layer', layer: 'Communications', class: 'layer-comm', nist: 'SC-13', feasibility: 'Dependent on cipher capability of the WVSM hardware', flag: 'flag-dep', details: 'This type of attack involves a passive attacker who intercepts wireless communications in order to obtain data from them. In this case, the WVSM, which broadcasts patients’ vital signs through Bluetooth Low Energy and/or Wi-Fi, is subject to T0887 if the attacker within radio range just listens and reads patients’ vitals; this would be an exposure of Protected Health Information and a HIPAA issue, in addition to being an indicator for other forms of attacks. The D3FEND defensive measure against this threat vector is D3-ET (Encrypted Tunnels), in which the communications are encrypted such that even an eavesdropper can get ciphertext only, and this measure is implemented through application-level encryption of the vital signs payload using a validated cipher by FIPS. The NIST mapping is to SC-13 (cryptographic protection). ' },
+                { title: 'System firmware — malicious firmware', attack: 'T0857', control: 'Secure boot verifies signed firmware image on power-on; refuses unsigned images', layer: 'Hardware / Root of Trust', class: 'layer-hw', nist: 'SI-7(9)', feasibility: 'Requires hardware root of trust (immutable bootloader or secure element)', flag: 'flag-dep', details: 'The attacker uses malicious system firmware, which represents the firmware controlling the device itself. Once an attacker has been able to write such malicious firmware, he gets the deepest and most persistent control over the device, since it works at the deepest and most fundamental level below any defense of any kind, and makes the device do whatever he wants to and appear as usual. On the WVSM, the attack vector is represented by the physical service port, because the malicious firmware on this port grants full control over the device and allows it to fake sensor readings on demand and undetectable from the outside. On ACCS, the corresponding attack vector would be T0839 (Module Firmware), the same attack on each actuator module. The D3FEND mitigation is D3-BA (Bootstrap Chain Authentication), integrity checking through the boot chain, done through a process of secure boot, when the device checks the cryptographic signature of its firmware at start-up and rejects anything not signed. NIST mapping is SI-7(9) (verify boot integrity). These are assigned an undetermined rating for both devices because of the requirement for the secure boot feature that needs hardware-based root of trust (either an immutable bootloader or secure element), which is not publicly known for WVSM and ACCS.' },
+                { title: 'Supply chain — firmware compromise', attack: 'T0862', control: 'Signed firmware updates only, delivered through physical service port (not wireless); rollbacks available', layer: 'Firmware', class: 'layer-firm', nist: 'SI-7', feasibility: 'Update mechanism must be limited to signed port-only delivery', flag: 'flag-dep', details: 'This attack method consists of the attacker compromising a device before it is ever deployed into the field through modification of some component or firmware of the device within the manufacturing or distribution chain, leaving the device vulnerable without the attacker having to overcome any defense mechanism deployed in the process. For the WVSM, the attack vector is either the OEM sensor modules (Masimo pulse-oximetry and SunTech blood pressure modules) or the BLE module that could be compromised prior to assembly. For ACCS, the attack vector is the peripheral modules and the automatic detection bus that relies on it, explained in part 1. The D3FEND defenses are D3-SU (Software Update) in the case of the WVSM where the control is exercised over the provenance of firmware through signed, verified, port-only software updates to prevent tampering or detection of the same, and D3-TAAN (Transfer Agent Authentication) in the case of ACCS bus attestation.' },
+                { title: 'Physical port — firmware extraction via JTAG/SWD', attack: 'T0857', control: 'Disable and lock JTAG/SWD debug interfaces in production builds', layer: 'Physical Access', class: 'layer-phys', nist: 'PE-3', feasibility: 'Confirm debug ports are disabled post-production', flag: 'flag-dep', details: 'The attacker uses malicious system firmware, which represents the firmware controlling the device itself. Once an attacker has been able to write such malicious firmware, he gets the deepest and most persistent control over the device, since it works at the deepest and most fundamental level below any defense of any kind, and makes the device do whatever he wants to and appear as usual. On the WVSM, the attack vector is represented by the physical service port, because the malicious firmware on this port grants full control over the device and allows it to fake sensor readings on demand and undetectable from the outside. On ACCS, the corresponding attack vector would be T0839 (Module Firmware), the same attack on each actuator module. The D3FEND mitigation is D3-BA (Bootstrap Chain Authentication), integrity checking through the boot chain, done through a process of secure boot, when the device checks the cryptographic signature of its firmware at start-up and rejects anything not signed. NIST mapping is SI-7(9) (verify boot integrity). These are assigned an undetermined rating for both devices because of the requirement for the secure boot feature that needs hardware-based root of trust (either an immutable bootloader or secure element), which is not publicly known for WVSM and ACCS.' },
+                { title: 'DoS — jamming', attack: 'T0814', control: 'On feed drop, display last-good vitals with staleness flag; fall back to manual vitals procedure', layer: 'Monitoring', class: 'layer-mon', nist: 'CP-10', feasibility: 'Staleness flagging is a firmware display change; procedure is hardware-independent', flag: 'flag-ok', details: 'On WVSM, denial of service is accomplished by jamming the command link or running the control module out of its capacity so that the system cannot operate. Since the system in question is a monitoring system, the denial of service while it is being used is not an issue of safety. D3FEND defense is, once again, D3-PM (Platform Monitoring) maintaining its safe settings. NIST maps to CP-10 (system recovery). Feasibility depends on the same unidentified issue of fail-safe design as T0813. ' }
+            ],
+            BATDOK: [
+                { title: 'Supply chain compromise — malicious ATAK plugin', attack: 'T1474', control: 'Hardware plugin signature verification enforced via Samsung Knox MDM', layer: 'APIs', class: 'layer-api', nist: 'CM-7(2)', feasibility: 'Knox has hardware keystore and MDM enforcement', flag: 'flag-ok', details: 'This technique is a mobile-specific supply-chain attack, and in the case of BATDOK, it focuses around the ATAK plugin ecosystem. BATDOK executes as a plugin inside the ATAK tactical map application, and plugins are installed through a management channel. T1474 is where the attacker creates a fake plugin that looks legitimate or distributes a malicious plugin through a compromised distribution mechanism. Just like the SolarWinds attack. Since this plugin is executing inside the ATAK application with extensive permissions, one plugin infection could potentially impact the whole fleet of devices. The D3FEND mitigating strategy would be D3-EAL (Executable Allowlisting), which allows only verified, known code to execute in this scenario through hardware-protected plugin signing with Man-in-the-middle only distribution. The corresponding NIST control for this is CM-7(2) (prevent program execution). This mitigation is considered to be feasible because of the presence of hardware-based capabilities of Samsung Knox to perform that function. ' },
+                { title: 'Exploitation for privilege escalation', attack: 'T1404', control: 'Security patch cadence, Knox secure boot, and container isolation', layer: 'Hardware / Root of Trust', class: 'layer-hw', nist: 'SI-2', feasibility: 'Samsung TE 4 year support ends Jan 2027 — future patches uncertain', flag: 'flag-hard', details: 'This technique describes an attacker whjo already has some level of access using a vulnerability to escalate privileges, usually from an app to root privileges. For BATDOK, the technique is a well-known attack chain on Android devices: exploiting a vulnerability in the kernel or driver (BleedingTooth is one such known exploit to gain root and then attempting to breakout from the Knox Secure Container. D3FEND’s countermeasure for the threat is D3-PH (Platform Hardening) such as shrinking the attack surface of the platform and maintaining it up to date through an aggressive monthly security bulletin patch release cadence, on top of Knox Secure Boot and Container Isolation. The corresponding NIST countermeasure is SI-2 (flaw remediation). This countermeasure is constrained but not fully feasible because after four years (the end date being January 2027 for the S23 TE) of the Samsung Tactical Edition device, patches will stop coming, and unpatched CVEs will accumulate. ' },
+                { title: 'AiTM on JOMIS sync — PHI interception', attack: 'T1557', control: 'Mutual TLS to JOMIS with client cert in Knox hardware keystore', layer: 'Cloud Interfaces', class: 'layer-cloud', nist: 'SC-8, IUA-3', feasibility: 'Knox keystore and CSfC dual-VPN chaining are documented Knox capabilities', flag: 'flag-ok', details: 'This attack involves the attacker secretly placing themselves in the middle of two communicating entities so that they can monitor, filter, or manipulate the traffic while both communicating entities believe they are communicating entities believe they are communicating with each other directly. This attack exists on all three devices since they all use communications that can be intercepted. In the WVSM system, the attacker-in-the 0middle setup occurs due to flaws in Bluetooth pairing KNOB (which weakens the encryption key used) and BIAS (which pretends to be a previously paired device), allowing the attacker to get between the sensor and the tablet. In BATDOK, it’s interception of the JOMIS sync to get the PHI during the transmission. In ACCS, it’s the interception of the remote command link. The D3FEND defense differs a little depending on context: for the WVSM link, the defense is D3-MH (Message Hardening), hardening the message exchange itself, through the enforcement of BLE Secure Connections and no Legacy Pairing which allows KNOB and BIAS attacks; for BATDOK and ACCS, it’s D3-MAN (Message Authentication) through mutual TLS withheld hardware keys so both authenticate and don’t allow any downgrade attacks. ' },
+                { title: 'Spoof sensor into BATDOK', attack: 'T0856', control: 'Verify source-signed vitals from WVSM before accepting data', layer: 'APIs / Interfaces', class: 'layer-api', nist: 'SI-10', feasibility: 'Only effective if WVSM actually signs the source to approve the chain', flag: 'flag-dep', details: 'This is the connecting method of the whole device chain, and this is why it is used on all three. A reporting message is information that the device sends about itself; T0856 is fabricating that information in order for the consumer to act based on a deception. On the WVSM, it is the source that the attacker pretends to be the sensor and sends false vital signs (which is the priority threat on WVSM). On BATDOK, it is the destination; the vitals are sent and displayed to the medic as true. On ACCS, it is the action the controller acts based on false vitals, or false status is returned to the physician remotely to mask any damage. The connecting idea here is that the single false message travels through all three devices, while the protection methods of the latter two (Knox on BATDOK, the methods used to protect ACCS) will not work, as they are built to resist the attack aimed at them, not the true-looking data from above. This particular countermeasure to the D3FEND framework is D3-MAN (Message Authentication), which authenticates the sender of a message and ensures message integrity. It is implemented by means of source-side signing, where every receiver verifies the signature and refuses the non-signed/repeated data. NIST is associated with SC-8 and SI-10. The sole control applied at the source is the most important measure for the entire architecture since it protects against the attack at once in all three components. ' },
+                { title: 'Stored application data capture', attack: 'T1409', control: 'Knox DualDAR two-layer at-rest encryption; enforce remote wipe', layer: 'Physical Access', class: 'layer-phys', nist: 'SC-28, MP-6', feasibility: 'DualDAR and remote wipe are standard Knox capabilities', flag: 'flag-ok', details: 'This method involves an attacker gaining access to the information an application keeps on the phone; in the case of BATDOK, casualty information that is considered Protected Health Information. A realistic attack scenario involves physical capture of the device followed by extraction of the protected health information using forensic methods. The D3FEND method to mitigate the risk is D3-DENCR (Disk Encryption), involving encryption of data at rest so that nothing can be extracted from a captured device, using Knox’s DualDAR technology, where the information is encrypted with two separate layers that ensure protection of data up to Top Secret level and remote wiping. NIST mapping covers SC-28 (information at rest protection) and MP-6 (media sanitization). Feasibility is established due to Knox’s proven DualDAR capability. ' },
+                { title: 'Exploitation of remote services — lateral movement', attack: 'T1210', control: 'Server-side least privilege JOMIS service accounts; anomaly detection on device query patterns', layer: 'Cloud Interfaces', class: 'layer-cloud', nist: 'AC-6, SI-4', feasibility: 'Implemented on JOMIS side, not on-device', flag: 'flag-ok', details: 'This type of attack involves the attacker using a network-based service to laterally transition between systems through pivoting. The issue with BATDOK is that the application synchronizes data with JOMIS (the health record for DoD), and hence the attacker compromising a BATDOK system and obtaining legitimate credentials can use it as a point of entry into deeper parts of the DoD Medical network. The D3FEND mitigation is D3-NTA (network traffic analysis), which involves analyzing traffic in order to discover any malicious activity. The D3-NTA is applied to the server side as anomaly detection of query patterns for each of the devices to JOMIS service to identify whether the device behaves as an attacker and not a medic. In NIST, the relevant controls include AC-6 (least privilege and SI-4 (system monitoring). This is partial since the control exists at the back end of JOMIS, not the device itself. ' },
+                { title: 'Network DoS — jamming', attack: 'T1464', control: 'Offline-first design with local cache; loss of link degrades gracefully', layer: 'Monitoring', class: 'layer-mon', nist: 'CP-10', feasibility: 'BATDOK already caches offline; graceful degradation is existing behavior', flag: 'flag-ok', details: 'This is an attacker flooding or jamming the network to prevent the system from having a connection. In terms of BATDOK in a contested electromagnetic environment, jamming the tactical radios is a realistic and low-barrier attack scenario. As is the case for the availability techniques for ACCS, however, the good thing is that in this scenario, there is failure of the data picture but not its falsification. For D3FEND, this is the combination of D3-PM (Platform Monitoring) and offline-first architecture; BATDOK caches data locally and uses store-and-forward, hence failure of the link will degrade operations gracefully rather than disastrously. For NIST, this is CP-10 (system recovery). This is considered feasible since offline caching is a known BATDOK capability. ' },
+                { title: 'Valid accounts — extracted credentials', attack: 'T1078', control: 'Short-lived hardware device certificates with revocation; non-exportable keys in Knox keystore', layer: 'Hardware / Root of Trust', class: 'layer-hw', nist: 'IA-5', feasibility: 'Knox keystore supports non-exportable keys; short-lived cert policy enforceable', flag: 'flag-ok', details: 'The attack technique involves an attacker employing legitimate credentials instead of gaining entry. Credentials carry out all the tasks; thus, the actions performed look legitimate. In the case of BATDOK, an attacker manages to extract certificates or keys from one of the captured devices and uses them to act like a legitimate node on the DoD network and provide fake casualty data, which will be trusted by the network. The D3FEND mitigation against the above scenario is D3-CH (credential harvesting), and it consists of short-lived, hardware-bound device certificates which cannot be exported from Knox keystroke and can be revoked, hence making it hard to extract a credential and quickly revoke it. The NIST correlation to the scenario is IA-5 (authenticator management). The approach is deemed to be feasible due to the support for non-exportable keys and short-lived certificate issuance by Knox hardware keystore. ' }
+            ]
+        };
 
-// ── Determine which scenario cards to show based on checked boxes ──────────
-function getActiveScenarios(accs, wvsm, batdok) {
-  const cards = [];
+        // ── Scenario selection logic ──
+        function getActiveScenarios(accs, wvsm, batdok) {
+            const cards = [];
+            if (wvsm && accs && batdok) cards.push('WVSM_ACCS_BATDOK');
+            else if (wvsm && accs) cards.push('WVSM_ACCS');
+            else if (wvsm && batdok) cards.push('WVSM_BATDOK');
+            if (accs) cards.push('ACCS');
+            if (wvsm) cards.push('WVSM');
+            if (batdok) cards.push('BATDOK');
+            return cards;
+        }
 
-  if (wvsm && accs && batdok) cards.push('WVSM_ACCS_BATDOK');
-  else if (wvsm && accs)      cards.push('WVSM_ACCS');
-  else if (wvsm && batdok)    cards.push('WVSM_BATDOK');
+        function updateResults() {
+            const accs = document.getElementById('chk-accs').checked;
+            const wvsm = document.getElementById('chk-wvsm').checked;
+            const batdok = document.getElementById('chk-batdok').checked;
+            const container = document.getElementById('results-area');
+            const scenarios = getActiveScenarios(accs, wvsm, batdok);
+            if (scenarios.length === 0) {
+                container.innerHTML = `
+                <div class="empty-state">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <p>Select one or more devices above to view issue details.</p>
+                </div>`;
+                return;
+            }
+            container.innerHTML = scenarios.map(buildScenarioCard).join('');
+            if (accs && !wvsm && !batdok) {
+                switchRef('ref-accs', document.querySelector("button[onclick*='ref-accs']"));
+            } else if (wvsm && !accs && !batdok) {
+                switchRef('ref-wvsm', document.querySelector("button[onclick*='ref-wvsm']"));
+            } else if (batdok && !accs && !wvsm) {
+                switchRef('ref-batdok', document.querySelector("button[onclick*='ref-batdok']"));
+            }
+        }
 
-  if (accs)   cards.push('ACCS');
-  if (wvsm)   cards.push('WVSM');
-  if (batdok) cards.push('BATDOK');
+        function buildScenarioCard(key) {
+            const s = SCENARIOS[key];
+            const isCombined = key.includes('_');
+            
+            const vulnHTML = s.vulns.map(v => {
+                const tagKey = v.tag || 'software';
+                const tagClass = `tag-${tagKey}`;
+                const tagLabel = v.tagLabel || v.layer || 'Issue';
+                return `
+                <div class="vuln-item">
+                    <span class="vuln-tag ${tagClass}">${tagLabel}</span>
+                    <div class="vuln-title">${v.title}</div>
+                    <div class="vuln-desc">${isCombined ? v.desc : v.desc}</div>
+                </div>`;
+            }).join('');
 
-  return cards;
-}
+            const imgSrc = s.diagram || '';
+            const diagramSection = imgSrc ? `
+            <div class="diagram-strip">
+                <span class="diagram-label">Connections diagram</span>
+                <div class="diagram-zone" title="Click to expand">
+                    <img class="diagram-img" src="${imgSrc}" alt="Diagram for ${key}" />
+                </div>
+            </div>` : '';
 
-// ── Render ─────────────────────────────────────────────────────────────────
-function updateResults() {
-  const accs   = document.getElementById('chk-accs').checked;
-  const wvsm   = document.getElementById('chk-wvsm').checked;
-  const batdok = document.getElementById('chk-batdok').checked;
+            return `
+            <div class="scenario-card">
+                <div class="scenario-header">
+                    <span class="result-pill ${s.pill}">${s.pillLabel}</span>
+                    <span class="scenario-title">${s.title}</span>
+                </div>
+                <div class="vuln-grid">${vulnHTML}</div>
+                ${diagramSection}
+            </div>`;
+        }
 
-  const container = document.getElementById('results-area');
-  const scenarios = getActiveScenarios(accs, wvsm, batdok);
+        function initThreatTables() {
+            ['ACCS', 'WVSM', 'BATDOK'].forEach(deviceKey => {
+                const tbody = document.getElementById(`table-body-${deviceKey.toLowerCase()}`);
+                if (!tbody) return;
 
-  if (scenarios.length === 0) {
-    container.innerHTML = `
-      <div class="empty-state">
-        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/>
-          <line x1="12" y1="16" x2="12.01" y2="16"/>
-        </svg>
-        <p>Select one or more devices above to view issue details.</p>
-      </div>`;
-    return;
-  }
+                const entries = REFERENCE_TABLE_DATA[deviceKey] || [];
+                
+                tbody.innerHTML = entries.map((v, idx) => {
+                    const detailId = `detail-${deviceKey.toLowerCase()}-${idx}`;
+                    const scenarioData = SCENARIOS[deviceKey];
+                    const vulnMatch = scenarioData ? scenarioData.vulns.find(item => item.title === v.title) : null;
+                    const threatParagraph = v.details || 'No detailed information provided for this threat yet.';
 
-  container.innerHTML = scenarios.map(key => buildCard(key)).join('');
-}
+                    return `
+                        <tr>
+                            <td class="td-threat">
+                                <span class="td-threat-link" onclick="toggleThreatDetail('${detailId}')">
+                                    ${v.title}
+                                </span>
+                            </td>
+                            <td><span class="td-attack">${v.attack}</span></td>
+                            <td class="td-control">${v.control}</td>
+                            <td><span class="td-layer ${v.class}">${v.layer}</span></td>
+                            <td class="td-nist">${v.nist}</td>
+                            <td class="td-feasibility"><span class="feasibility-flag ${v.flag}"></span>${v.feasibility}</td>
+                        </tr>
+                        <tr id="${detailId}" class="threat-detail-row" style="display: none;">
+                            <td colspan="6" class="threat-detail-cell">
+                                <div class="threat-detail-box">
+                                    <button class="threat-detail-close" onclick="closeThreatDetail('${detailId}')" title="Close">&times;</button>
+                                    <strong>Threat Overview:</strong> ${threatParagraph}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            });
+        }
 
-function buildCard(key, savedText) {
-  const s = SCENARIOS[key];
-  const valRaw = s.text && s.text.trim() !== '' ? s.text : 'INSERT INFORMATION HERE';
-  const val = renderDescription(valRaw);
-  const comboUpload = '';
-  // show a static image for the diagram area (combo image takes precedence)
-  const staticSrc = SCENARIOS[key].diagram || COMBO_IMAGES[key] || '';
-  const diagramHTML = `
-    <div class="combo-image-zone">
-      <div class="diagram-zone" data-diagram-for="${key}">
-        <img class="diagram-img" alt="Diagram for ${key}" src="${staticSrc}" style="${staticSrc? 'display:block' : 'display:none'}" />
-      </div>
-      <div class="combo-label">Connections Diagram</div>
-    </div>`;
+        // ── Image expansion logic ──
+        const modal = document.getElementById('img-modal');
+        const modalImg = document.getElementById('img-modal-img');
+        let scale = 1, posX = 0, posY = 0, isPanning = false, startX = 0, startY = 0;
 
-  return `
-  <div class="result-card" data-scenario-key="${key}">
-    <div class="result-header">
-      <span class="result-pill ${s.pill}">${s.pillLabel}</span>
-      <span class="result-title">${s.title}</span>
-    </div>
-    <div class="result-body">
-      <div class="result-text">
-        <div class="result-text-static" title="Description">${val}</div>
-      </div>
-      ${diagramHTML}
-    </div>
-  </div>`;
-}
+        function openModal(src, alt) {
+            modal.setAttribute('aria-hidden', 'false');
+            modalImg.src = src; modalImg.alt = alt || 'Diagram';
+            scale = 1; posX = 0; posY = 0; updateTransform(); updateZoomUI();
+        }
+        function closeModal() { modal.setAttribute('aria-hidden', 'true'); modalImg.src = ''; }
+        function updateTransform() { modalImg.style.transform = `translate(${posX}px,${posY}px) scale(${scale})`; }
+        function updateZoomUI() {
+            const s = document.getElementById('img-zoom-slider'), p = document.getElementById('img-zoom-pct');
+            if (s) s.value = String(Math.round(scale * 100));
+            if (p) p.textContent = Math.round(scale * 100) + '%';
+        }
 
+        document.addEventListener('click', ev => {
+            if (ev.target.classList.contains('diagram-img')) openModal(ev.target.src, ev.target.alt);
+            if (ev.target.dataset.close !== undefined) closeModal();
+        });
 
-function renderDescription(text) {
-  // If text already contains a full <ul> or <ol>, return as-is
-  if (/\<\s*(ul|ol)\b/i.test(text)) return text;
-  // If text contains <li> but no wrapper, wrap in <ul>
-  if (/\<\s*li\b/i.test(text)) return '<ul>' + text + '</ul>';
-  // Convert markdown-style lines starting with '- ' or '* ' into a list
-  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l !== '');
-  const bulletLines = lines.filter(l => /^[-*]\s+/.test(l));
-  if (bulletLines.length === 0) return escapeHtml(text);
-  const items = lines.map(l => l.replace(/^[-*]\s+/, '')).map(li => '<li>' + escapeHtml(li) + '</li>').join('');
-  return '<ul>' + items + '</ul>';
-}
+        modal.addEventListener('wheel', ev => {
+            ev.preventDefault();
+            const f = ev.deltaY < 0 ? 1.12 : 0.9;
+            const rect = modalImg.getBoundingClientRect();
+            const cx = ev.clientX - rect.left, cy = ev.clientY - rect.top;
+            const prev = scale; scale = Math.max(.25, Math.min(6, scale * f));
+            posX -= (cx - posX) * (scale / prev - 1); posY -= (cy - posY) * (scale / prev - 1);
+            updateTransform(); updateZoomUI();
+        }, { passive: false });
 
-function escapeHtml(str) {
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
+        document.getElementById('img-zoom-slider').addEventListener('input', e => {
+            scale = Math.max(.25, Math.min(6, Number(e.target.value) / 100)); updateTransform(); updateZoomUI();
+        });
+        document.getElementById('img-zoom-reset').addEventListener('click', () => {
+            scale = 1; posX = 0; posY = 0; updateTransform();
+            document.getElementById('img-zoom-slider').value = '100'; updateZoomUI();
+        });
+        document.getElementById('img-zoom-incr').addEventListener('click', () => {
+            const s = document.getElementById('img-zoom-slider');
+            s.value = String(Math.min(600, Number(s.value) + 10)); s.dispatchEvent(new Event('input'));
+        });
+        document.getElementById('img-zoom-decr').addEventListener('click', () => {
+            const s = document.getElementById('img-zoom-slider');
+            s.value = String(Math.max(25, Number(s.value) - 10)); s.dispatchEvent(new Event('input'));
+        });
 
-// ---- Image modal viewer (click image to open, supports zoom & pan) ----
-// Add modal HTML to the document
-const modalHtml = `
-  <div id="img-modal" class="img-modal" aria-hidden="true">
-    <div class="img-modal-backdrop" data-close></div>
-    <div class="img-modal-body">
-      <button class="img-modal-close" data-close aria-label="Close">✕</button>
-      <div class="img-modal-viewport">
-        <img id="img-modal-img" src="" alt="Diagram" />
-      </div>
-      <div class="img-modal-controls">
-        <label class="zoom-label">Zoom</label>
-        <button id="img-zoom-decr" class="img-zoom-step">−</button>
-        <input id="img-zoom-slider" type="range" min="25" max="600" step="10" value="100" />
-        <button id="img-zoom-incr" class="img-zoom-step">+</button>
-        <div id="img-zoom-pct" class="img-zoom-pct">100%</div>
-        <button id="img-zoom-reset" class="img-zoom-reset">Reset</button>
-      </div>
-    </div>
-  </div>`;
-document.body.insertAdjacentHTML('beforeend', modalHtml);
+        modalImg.addEventListener('mousedown', ev => { isPanning = true; startX = ev.clientX - posX; startY = ev.clientY - posY; modalImg.style.cursor = 'grabbing'; ev.preventDefault(); });
+        window.addEventListener('mousemove', ev => { if (!isPanning) return; posX = ev.clientX - startX; posY = ev.clientY - startY; updateTransform(); });
+        window.addEventListener('mouseup', () => { if (isPanning) { isPanning = false; modalImg.style.cursor = 'grab'; } });
+        window.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeModal(); });
 
-// Modal styles
-const style = document.createElement('style');
-style.textContent = `
-.img-modal { position: fixed; inset: 0; display: none; z-index: 9999; }
-.img-modal[aria-hidden="false"] { display: block; }
-.img-modal-backdrop { position: absolute; inset:0; background: rgba(0,0,0,0.6); }
-.img-modal-body { position: absolute; left:50%; top:50%; transform: translate(-50%,-50%); max-width: 90vw; max-height: 90vh; width: auto; background: transparent; display:flex; align-items:center; justify-content:center; }
-.img-modal-viewport { width: calc(90vw - 40px); height: calc(90vh - 40px); overflow: hidden; border-radius:8px; background: #0b0d0f; display:flex; align-items:center; justify-content:center; }
-.img-modal-viewport img { max-width: none; will-change: transform; cursor: grab; }
-.img-modal-close { position: absolute; right: -8px; top: -8px; background: #111; color: #fff; border: 1px solid rgba(255,255,255,0.08); border-radius: 18px; width:32px; height:32px; cursor:pointer; }
-.img-modal-controls { position: absolute; right: 12px; bottom: 12px; display:flex; gap:8px; align-items:center; background: rgba(0,0,0,0.4); padding:8px; border-radius:8px; }
-.img-modal-controls .zoom-label { color: #ddd; font-size: 12px; margin-right:6px; }
-.img-modal-controls input[type="range"] { width:160px; }
-.img-zoom-reset { background:#111; color:#fff; border:1px solid rgba(255,255,255,0.06); padding:6px 8px; border-radius:6px; cursor:pointer; }
- .img-zoom-step { background:#222; color:#fff; border:1px solid rgba(255,255,255,0.06); padding:4px 8px; border-radius:6px; cursor:pointer; font-size:16px; line-height:12px; }
- .img-zoom-pct { color:#fff; font-size:12px; min-width:48px; text-align:center; }
-`;
-document.head.appendChild(style);
-
-// Modal behavior: open on image click
-const modal = document.getElementById('img-modal');
-const modalImg = document.getElementById('img-modal-img');
-let scale = 1;
-let originX = 0, originY = 0;
-let posX = 0, posY = 0;
-let isPanning = false;
-let startX=0, startY=0;
-
-function openImageModal(src, alt) {
-  modal.setAttribute('aria-hidden', 'false');
-  modalImg.src = src;
-  modalImg.alt = alt || 'Diagram';
-  scale = 1; posX = 0; posY = 0; updateTransform();
-  // set slider to 100%
-  const slider = document.getElementById('img-zoom-slider');
-  if (slider) slider.value = String(Math.round(scale * 100));
-  updateZoomUI();
-}
-
-function closeImageModal() {
-  modal.setAttribute('aria-hidden', 'true');
-  modalImg.src = '';
-}
-
-function updateTransform(){
-  modalImg.style.transform = `translate(${posX}px, ${posY}px) scale(${scale})`;
-}
-
-function updateZoomUI(){
-  const slider = document.getElementById('img-zoom-slider');
-  const pct = document.getElementById('img-zoom-pct');
-  if (slider) slider.value = String(Math.round(scale * 100));
-  if (pct) pct.textContent = Math.round(scale * 100) + '%';
-}
-
-// Delegate clicks from any diagram image
-document.addEventListener('click', (ev) => {
-  const el = ev.target;
-  if (el.classList && el.classList.contains('diagram-img')) {
-    const src = el.getAttribute('src') || '';
-    openImageModal(src, el.getAttribute('alt'));
-  }
-  if (ev.target && ev.target.dataset && ev.target.dataset.close !== undefined) {
-    closeImageModal();
-  }
-});
-
-// Wheel to zoom
-document.getElementById('img-modal').addEventListener('wheel', (ev) => {
-  if (ev.target && (ev.target === modal || modal.contains(ev.target))) {
-    ev.preventDefault();
-    const delta = -ev.deltaY;
-    const factor = delta > 0 ? 1.12 : 0.9;
-    // zoom relative to cursor
-    const rect = modalImg.getBoundingClientRect();
-    const cx = ev.clientX - rect.left;
-    const cy = ev.clientY - rect.top;
-    const prevScale = scale;
-    scale = Math.max(0.25, Math.min(6, scale * factor));
-    // adjust pos so zoom focuses on cursor
-    posX -= (cx - posX) * (scale/prevScale - 1);
-    posY -= (cy - posY) * (scale/prevScale - 1);
-    updateTransform();
-    updateZoomUI();
-  }
-}, { passive: false });
-
-// Slider control
-const zoomSliderHandle = () => {
-  const slider = document.getElementById('img-zoom-slider');
-  if (!slider) return;
-  slider.addEventListener('input', (e) => {
-    const pct = Number(e.target.value);
-    const prev = scale;
-    scale = Math.max(0.25, Math.min(6, pct / 100));
-    updateTransform();
-    updateZoomUI();
-  });
-  const resetBtn = document.getElementById('img-zoom-reset');
-  if (resetBtn) resetBtn.addEventListener('click', () => {
-    scale = 1; posX = 0; posY = 0; updateTransform();
-    slider.value = '100';
-    updateZoomUI();
-  });
-};
-zoomSliderHandle();
-
-// +/- buttons
-const zoomStepButtons = () => {
-  const incr = document.getElementById('img-zoom-incr');
-  const decr = document.getElementById('img-zoom-decr');
-  const slider = document.getElementById('img-zoom-slider');
-  if (!slider) return;
-  const step = Number(slider.step) || 10;
-  if (incr) incr.addEventListener('click', ()=>{
-    let v = Math.min(Number(slider.max), Number(slider.value) + step);
-    slider.value = String(v);
-    slider.dispatchEvent(new Event('input'));
-  });
-  if (decr) decr.addEventListener('click', ()=>{
-    let v = Math.max(Number(slider.min), Number(slider.value) - step);
-    slider.value = String(v);
-    slider.dispatchEvent(new Event('input'));
-  });
-};
-zoomStepButtons();
-
-// Pan support (mouse)
-modalImg.addEventListener('mousedown', (ev) => {
-  isPanning = true; startX = ev.clientX - posX; startY = ev.clientY - posY; modalImg.style.cursor = 'grabbing'; ev.preventDefault();
-});
-window.addEventListener('mousemove', (ev) => { if (!isPanning) return; posX = ev.clientX - startX; posY = ev.clientY - startY; updateTransform(); });
-window.addEventListener('mouseup', () => { if (isPanning) { isPanning = false; modalImg.style.cursor = 'grab'; } });
-
-// Touch pan/zoom simple support
-let touchStartDist = 0, touchStartScale = 1, lastTouchCenter = null;
-modalImg.addEventListener('touchstart', (ev) => {
-  if (ev.touches.length === 1) { isPanning = true; startX = ev.touches[0].clientX - posX; startY = ev.touches[0].clientY - posY; }
-  if (ev.touches.length === 2) {
-    isPanning = false; touchStartDist = Math.hypot(ev.touches[0].clientX-ev.touches[1].clientX, ev.touches[0].clientY-ev.touches[1].clientY); touchStartScale = scale;
-    lastTouchCenter = { x: (ev.touches[0].clientX+ev.touches[1].clientX)/2, y: (ev.touches[0].clientY+ev.touches[1].clientY)/2 };
-  }
-});
-modalImg.addEventListener('touchmove', (ev)=>{
-  ev.preventDefault();
-  if (ev.touches.length === 1 && isPanning) { posX = ev.touches[0].clientX - startX; posY = ev.touches[0].clientY - startY; updateTransform(); }
-  if (ev.touches.length === 2) {
-    const d = Math.hypot(ev.touches[0].clientX-ev.touches[1].clientX, ev.touches[0].clientY-ev.touches[1].clientY);
-    const factor = d / touchStartDist; scale = Math.max(0.25, Math.min(6, touchStartScale * factor));
-    // adjust pos to keep center
-    const center = { x: (ev.touches[0].clientX+ev.touches[1].clientX)/2, y: (ev.touches[0].clientY+ev.touches[1].clientY)/2 };
-    if (lastTouchCenter) { posX -= (center.x - lastTouchCenter.x) * (scale/ touchStartScale - 1); posY -= (center.y - lastTouchCenter.y) * (scale/ touchStartScale - 1); }
-    updateTransform();
-  }
-}, { passive:false });
-modalImg.addEventListener('touchend', ()=>{ isPanning = false; lastTouchCenter = null; });
-
-// Close on ESC
-window.addEventListener('keydown', (ev)=>{ if (ev.key === 'Escape') closeImageModal(); });
-
-// Theme toggle (light/dark) persisted to localStorage
-function applyTheme(theme){
-  if (theme === 'light') document.documentElement.classList.add('light'); else document.documentElement.classList.remove('light');
-  const btn = document.getElementById('theme-toggle-btn');
-  if (btn) { btn.textContent = theme === 'light' ? 'Light Mode' : 'Dark Mode'; btn.setAttribute('aria-pressed', theme==='light'); }
-}
-function initTheme(){
-  const saved = localStorage.getItem('site-theme');
-  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const theme = saved || (prefersDark ? 'dark' : 'light');
-  applyTheme(theme);
-  const btn = document.getElementById('theme-toggle-btn');
-  if (btn) btn.addEventListener('click', ()=>{
-    const cur = document.documentElement.classList.contains('light') ? 'light' : 'dark';
-    const next = cur === 'light' ? 'dark' : 'light';
-    localStorage.setItem('site-theme', next);
-    applyTheme(next);
-  });
-}
-initTheme();
-
-// Move theme toggle to footer area: create footer with toggle
-const footerHtml = `
-  <footer style="max-width:900px;margin:36px auto 0;display:flex;justify-content:flex-end;">
-    <div class="theme-toggle">
-      <button id="theme-toggle-btn" aria-pressed="false">Light Mode</button>
-    </div>
-  </footer>`;
-document.body.insertAdjacentHTML('beforeend', footerHtml);
-// Re-bind button (initTheme already wired header btn if present)
-const footerBtn = document.getElementById('theme-toggle-btn');
-if (footerBtn) footerBtn.addEventListener('click', ()=>{ const cur = document.documentElement.classList.contains('light') ? 'light' : 'dark'; const next = cur === 'light' ? 'dark' : 'light'; localStorage.setItem('site-theme', next); applyTheme(next); });
-
-</script>
+        // ── Theme toggle ──
+        function applyTheme(t) {
+            t === 'light' ? document.documentElement.classList.add('light') : document.documentElement.classList.remove('light');
+            const btn = document.getElementById('theme-toggle-btn');
+            if (btn) btn.textContent = t === 'light' ? 'Dark Mode' : 'Light Mode';
+        }
+        
+        (function init() {
+            const saved = localStorage.getItem('site-theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            applyTheme(saved || (prefersDark ? 'dark' : 'light'));
+            document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+                const cur = document.documentElement.classList.contains('light') ? 'light' : 'dark';
+                const next = cur === 'light' ? 'dark' : 'light';
+                localStorage.setItem('site-theme', next); applyTheme(next);
+            });
+            initThreatTables();
+        })();
+    </script>
 </body>
+
 </html>
